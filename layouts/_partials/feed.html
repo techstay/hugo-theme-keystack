@@ -1,0 +1,27 @@
+{{ $pager := .Paginator }}
+<section id="feed">
+<header class="feed-head">
+{{ $hero := and .IsHome (eq $pager.PageNumber 1) }}
+{{ if $hero }}<h2>{{ else }}<h1>{{ end }}{{ if .IsHome }}{{ i18n "latest" }}{{ else }}{{ .Title }}{{ end }} <sup>{{ $pager.TotalNumberOfElements }}</sup>{{ if $hero }}</h2>{{ else }}</h1>{{ end }}
+<div class="views"><button class="key" data-view="list" aria-label="{{ i18n "list" }}" aria-pressed="true">{{ partial "icon.html" "list" }}</button><button class="key" data-view="grid" aria-label="{{ i18n "grid" }}" aria-pressed="false">{{ partial "icon.html" "grid" }}</button></div>
+</header>
+{{ if or .IsHome (in .Site.Params.mainSections .Section) (eq .Type "categories") }}
+{{ $here := .RelPermalink }}
+{{ $all := .Site.Home.RelPermalink }}
+{{ if in .Site.Params.mainSections .Section }}{{ $all = .RelPermalink }}{{ end }}
+<nav class="filters"><a data-all class="key" href="{{ $all }}#feed" {{ if eq $here $all }}aria-current="page"{{ end }}>{{ i18n "all" }}</a>
+{{ range .Site.Taxonomies.categories.ByCount }}<a class="key" href="{{ .Page.RelPermalink }}#feed" {{ if eq $here .Page.RelPermalink }}aria-current="page"{{ end }}>{{ .Page.Title }} <small>{{ .Count }}</small></a>{{ end }}</nav>
+{{ end }}
+<div class="cards">
+{{ range $pager.Pages }}
+<article class="plate tilt">
+<a class="cover" href="{{ .RelPermalink }}" tabindex="-1" aria-hidden="true">{{ with .Params.cover | default .Site.Params.banner }}<img src="{{ . | partial "asset-url.html" }}" loading="lazy" alt="">{{ end }}</a>
+<div class="copy">
+<div class="stamp">{{ range first 1 (.GetTerms "categories") }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }} {{ if not .Date.IsZero }}<time>{{ .Date.Format "2006.01.02" }}</time>{{ end }} <span>{{ partial "icon.html" "clock" }}{{ i18n "minutes" .ReadingTime }}</span></div>
+<h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+<p>{{ .Description | default (.Summary | plainify | htmlUnescape | truncate 160) }}</p>
+<div class="chips">{{ range first 3 (.GetTerms "tags") }}<a href="{{ .RelPermalink }}">#{{ .Title }}</a>{{ end }}<a class="key forward" href="{{ .RelPermalink }}" aria-label="{{ .Title }}">{{ partial "icon.html" "arrow" }}</a></div>
+</div></article>
+{{ end }}</div>
+{{ partial "pager.html" (dict "pager" $pager) }}
+</section>

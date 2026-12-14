@@ -1,0 +1,4 @@
+{{ $posts := where .Site.RegularPages "Section" "in" .Site.Params.mainSections }}
+{{ $words := 0 }}
+{{ range $posts }}{{ $words = add $words .WordCount }}{{ end }}
+{{ return dict "count" (len $posts) "words" $words }}

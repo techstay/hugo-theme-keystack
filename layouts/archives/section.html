@@ -1,0 +1,22 @@
+{{ define "main" }}
+{{ $posts := (where .Site.RegularPages "Section" "in" .Site.Params.mainSections).ByDate.Reverse }}
+{{/* Preserve Hugo's page-one alias without splitting the calendar. */}}
+{{ $pager := .Paginate $posts (add 1 (len $posts)) }}
+{{ $dated := where $posts "Date.IsZero" false }}
+<section class="shelf">
+<div class="eyebrow"><i></i> {{ i18n "archive" }} / {{ len $posts }}</div>
+<h1 class="section-title">{{ .Title }}</h1>
+{{ with $dated }}
+<section class="activity panel">
+<header>{{ partial "icon.html" "pulse" }} <h2>{{ i18n "writingActivity" }}</h2><span id="total"></span>
+<select aria-label="{{ i18n "year" }}" id="year">{{ range seq (index . 0).Date.Year -1 (index (last 1 .) 0).Date.Year }}<option>{{ . }}</option>{{ end }}</select></header>
+<div class="scroll"><div class="heat"></div></div>
+<footer><span id="hint">{{ i18n "dayHint" }}</span><div>{{ i18n "less" }} {{ range seq 0 4 }}<i data-level="{{ . }}"></i>{{ end }} {{ i18n "more" }}</div></footer>
+<div id="daily" aria-live="polite"></div>
+</section>
+{{ end }}
+{{ range $posts.GroupByDate "2006" }}<h2 class="year">{{ if eq .Key "0001" }}{{ i18n "undated" }}{{ else }}{{ .Key }}{{ end }}</h2>
+<div class="timeline">{{ range .Pages }}<a class="record" {{ if not .Date.IsZero }}data-date="{{ .Date.Format "2006-01-02" }}"{{ end }} href="{{ .RelPermalink }}"><time>{{ if not .Date.IsZero }}{{ .Date.Format "01.02" }}{{ end }}</time><strong>{{ .Title }}</strong>{{ partial "icon.html" "arrow" }}</a>{{ end }}</div>
+{{ end }}</section>
+{{ with resources.Get "archive.js" | js.Build (dict "minify" true) | fingerprint }}<script defer src="{{ .RelPermalink }}"></script>{{ end }}
+{{ end }}

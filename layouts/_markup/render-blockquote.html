@@ -1,0 +1,13 @@
+{{- if eq .Type "alert" -}}
+  {{- $type := lower .AlertType -}}
+  {{- $label := .AlertTitle | default (title $type) -}}
+  {{- if and (not .AlertTitle) (in (slice "note" "tip" "important" "warning" "caution") $type) }}{{ $label = i18n $type }}{{ end -}}
+  <blockquote class="alert alert-{{ $type }}">
+    <p class="alert-title">{{ $label }}</p>
+    {{ .Text }}
+  </blockquote>
+{{- else -}}
+  <blockquote>
+    {{ .Text }}
+  </blockquote>
+{{- end -}}

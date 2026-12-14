@@ -1,0 +1,25 @@
+{{ if ne .Site.Params.keyboard.enable false }}
+<figure class="machine">
+<div class="stage">
+{{ $base := resources.Get "pad-base.webp" | fingerprint }}
+{{ $glow := resources.Get "pad-glow.webp" | fingerprint }}
+{{ if and $base $glow }}
+<div class="pad-preview" aria-hidden="true">
+  <img src="{{ $base.RelPermalink }}" width="401" height="350" alt="" fetchpriority="high">
+  <span style="{{ printf "--glow:url('%s')" $glow.RelPermalink | safeCSS }}"></span>
+</div>
+{{ end }}
+<div class="fallback">
+{{ $names := slice "search" "archive" "dial" "categories" "console" "randomArticle" "tags" "aboutMe" "readPosts" }}
+{{ $icons := slice "search" "clock" "sun" "grid" "terminal" "shuffle" "#" "@" "arrow" }}
+{{ range $i,$action := slice "search" "archives" "theme" "categories" "console" "random" "tags" "about" "posts" }}
+<button class="key" data-action="{{ . }}" {{ if and (in (slice "archives" "categories" "tags" "about") .) (not ($.Site.GetPage .)) }}disabled{{ end }} {{ if eq $i 2 }}aria-keyshortcuts="ArrowLeft ArrowRight"{{ end }} aria-label="{{ i18n (index $names $i) }}">{{ if in (slice 6 7) $i }}{{ index $icons $i }}{{ else }}{{ partial "icon.html" (index $icons $i) }}{{ end }}</button>
+{{ end }}</div>
+</div>
+<figcaption><button class="key explode" aria-pressed="false">{{ partial "icon.html" "stack" }}<span>{{ i18n "explode" }}</span></button>
+<output></output>
+<button class="key color-reset" title="{{ i18n "restoreIris" }}" aria-label="{{ i18n "restoreIris" }}"><i></i></button>
+<button class="key reset" aria-label="{{ i18n "reset" }}">↺</button></figcaption>
+</figure>
+{{ with resources.Get "pad.js" | js.Build (dict "minify" true) | fingerprint }}<script defer onerror="document.querySelector('.machine').classList.add('fallback-mode')" src="{{ .RelPermalink }}"></script>{{ end }}
+{{ end }}

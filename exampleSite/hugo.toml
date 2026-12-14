@@ -1,0 +1,54 @@
+baseURL = "https://example.org/"
+theme = ".."
+themesDir = "."
+defaultContentLanguage = "en"
+enableRobotsTXT = true
+
+[pagination]
+pagerSize = 3
+
+[outputs]
+home = ["HTML", "RSS", "JSON"]
+
+[markup]
+  [markup.highlight]
+    noClasses = false
+  [markup.goldmark.extensions.passthrough]
+    enable = true
+    [markup.goldmark.extensions.passthrough.delimiters]
+      block = [['\[', '\]'], ['$$', '$$']]
+      inline = [['\(', '\)'], ['$', '$']]
+
+[params]
+author = "Byte Notes"
+lab_title = "Field Guide"
+mainSections = ["posts"]
+show_update_time = true
+share = ["copy"]
+  [params.footer]
+  since = 2024
+  count = true
+  powered = true
+  [params.article_copyright]
+  enable = true
+  license_type = "by"
+  [params.outdate]
+  enable = true
+  daysAgo = 730
+
+[languages.en]
+weight = 1
+locale = "en-US"
+title = "Small Systems"
+contentDir = "content/en"
+  [languages.en.params]
+  description = "Field notes on code, design and the tools we use every day."
+
+[languages.zh]
+weight = 2
+locale = "zh-CN"
+title = "小小系统"
+contentDir = "content/zh"
+hasCJKLanguage = true
+  [languages.zh.params]
+  description = "用小实验记录编程、设计和日常工具中的细节。"

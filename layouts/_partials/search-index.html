@@ -1,0 +1,26 @@
+{{- $index := slice -}}
+{{- range where .Site.RegularPages "Section" "in" .Site.Params.mainSections -}}
+  {{- if not .Params.excludeFromSearch -}}
+    {{- $section := .Site.GetPage "section" .Section -}}
+    {{- $plain := .Plain | htmlUnescape | truncate 2500 -}}
+    {{- $summary := .Summary | plainify | htmlUnescape | truncate 300 -}}
+    {{- $item := dict
+      "objectID" .RelPermalink
+      "aliases" (.Aliases | default (slice))
+      "title" (.Title | htmlUnescape | emojify)
+      "section" (cond (ne $section nil) ($section.Title | htmlUnescape | emojify) .Section)
+      "categories" (.Params.categories | default (slice))
+      "tags" (.Params.tags | default (slice))
+      "summary" $summary
+      "content" $plain
+      "permalink" .RelPermalink
+      "externalUrl" .Params.externalUrl
+      "type" .Type
+    -}}
+    {{- if .Date -}}
+      {{- $item = merge $item (dict "date" (.Date | time.Format (.Site.Language.Params.dateFormat | default "2006-01-02"))) -}}
+    {{- end -}}
+    {{- $index = $index | append $item -}}
+  {{- end -}}
+{{- end -}}
+{{- $index | jsonify -}}

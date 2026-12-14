@@ -1,0 +1,9 @@
+node_modules/
+public/
+resources/
+.hugo_build.lock
+.DS_Store
+.env
+.env.*
+!.env.example
+Thumbs.db

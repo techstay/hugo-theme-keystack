@@ -1,0 +1,123 @@
+# Override these defaults in your site's hugo.toml.
+[outputs]
+home = ["HTML", "RSS", "JSON"]
+
+[params]
+mainSections = ["posts"]
+toc = true
+show_update_time = false
+share = []
+
+[params.keyboard]
+enable = true
+
+[params.footer]
+powered = true
+count = false
+busuanzi = false
+vercount = false
+
+# Optional production analytics (all off by default).
+# google_analytics = "G-XXXXXXXXXX"
+# clarity = "YOUR_CLARITY_PROJECT_ID"
+# cloudflare_analytics = "YOUR_CF_BEACON_TOKEN"
+[params.umami]
+website_id = ""
+script_url = "https://cloud.umami.is/script.js"
+
+[params.article_copyright]
+enable = false
+license_type = "by"
+
+[params.outdate]
+enable = false
+daysAgo = 365
+
+[params.sponsor]
+enable = false
+
+[params.math.katex]
+enable = false
+
+[params.math.mathjax]
+enable = false
+
+[params.mermaid]
+enable = false
+
+[params.echarts]
+enable = false
+
+[params.chartjs]
+enable = false
+
+[params.markmap]
+enable = false
+
+# Local search is always available. Only add a public search key here.
+[params.algolia_search]
+enable = false
+[params.algolia_search.hits]
+per_page = 10
+
+# No client is loaded until at least one provider is configured.
+[params.comment]
+enable = true
+default = "giscus"
+
+[params.giscus]
+enable = false
+mapping = "pathname"
+strict = 0
+reactionsEnabled = 1
+emitMetadata = 0
+inputPosition = "bottom"
+[params.giscus.theme]
+light = "light"
+dark = "dark"
+
+[params.waline]
+enable = false
+pageSize = 10
+pageview = false
+wordLimit = 0
+
+[params.twikoo]
+enable = false
+
+[params.utterances]
+enable = false
+issue_term = "pathname"
+theme = "auto"
+
+[params.disqus]
+enable = false
+
+# Expose the same translations under common locale identifiers.
+[[module.mounts]]
+source = "i18n"
+target = "i18n"
+[[module.mounts]]
+source = "i18n/zh.toml"
+target = "i18n/zh-CN.toml"
+[[module.mounts]]
+source = "i18n/zh.toml"
+target = "i18n/zh-Hans.toml"
+[[module.mounts]]
+source = "i18n/zh.toml"
+target = "i18n/zh-Hans-CN.toml"
+[[module.mounts]]
+source = "i18n/en.toml"
+target = "i18n/en-US.toml"
+[[module.mounts]]
+source = "i18n/en.toml"
+target = "i18n/en-GB.toml"
+[[module.mounts]]
+source = "assets"
+target = "assets"
+[[module.mounts]]
+source = "layouts"
+target = "layouts"
+[[module.mounts]]
+source = "archetypes"
+target = "archetypes"

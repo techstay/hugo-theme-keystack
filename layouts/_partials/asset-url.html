@@ -1,0 +1,6 @@
+{{- /* Treat a leading slash as site-relative, even under a deployment prefix. */ -}}
+{{- $url := . -}}
+{{- if not (or (hasPrefix $url "//") (urls.Parse $url).IsAbs (hasPrefix $url (relURL ""))) -}}
+  {{- $url = relURL (strings.TrimPrefix "/" $url) -}}
+{{- end -}}
+{{- return $url -}}

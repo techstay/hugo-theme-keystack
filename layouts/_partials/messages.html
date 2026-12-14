@@ -1,0 +1,20 @@
+{{- $messages := dict -}}
+{{- range slice
+  "about" "archives" "assemble" "categories" "collapse"
+  "commentLocale" "commentsUnavailable" "copy" "copyLink" "dialHint"
+  "digitalRain" "exit" "expand" "explode" "fullscreen"
+  "hue" "indexUnavailable" "loading"
+  "neonPipes" "noMatches" "randomPost"
+  "switchTheme" "tags" "zoom"
+-}}
+  {{- $messages = merge $messages (dict . (i18n .)) -}}
+{{- end -}}
+{{- /* Let Hugo choose the forms while preserving the runtime count placeholder. */ -}}
+{{- range slice "post" "line" -}}
+  {{- $key := printf "%sCount" . -}}
+  {{- $messages = merge $messages (dict
+    (printf "%sSingle" .) (i18n $key (dict "Count" 1 "Value" "{n}"))
+    (printf "%sPlural" .) (i18n $key (dict "Count" 2 "Value" "{n}"))
+  ) -}}
+{{- end -}}
+{{- return ($messages | jsonify) -}}

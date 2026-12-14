@@ -1,0 +1,16 @@
+{{ $p := .pager }}
+{{ if gt $p.TotalPages 1 }}
+<nav class="pager" aria-label="{{ i18n "pagination" }}">
+  {{ with $p.Prev }}<a class="key" rel="prev" href="{{ .URL }}#feed" aria-label="{{ i18n "previousPage" }}">←</a>{{ end }}
+  {{ $last := 0 }}
+  {{ range $p.Pagers }}
+    {{ $n := .PageNumber }}
+    {{ if or (eq $n 1) (eq $n $p.TotalPages) (le (math.Abs (sub $n $p.PageNumber)) 1) }}
+      {{ if gt (sub $n $last) 1 }}<span aria-hidden="true">…</span>{{ end }}
+      <a class="key" href="{{ .URL }}#feed" {{ if eq $n $p.PageNumber }}aria-current="page"{{ end }}>{{ $n }}</a>
+      {{ $last = $n }}
+    {{ end }}
+  {{ end }}
+  {{ with $p.Next }}<a class="key" rel="next" href="{{ .URL }}#feed" aria-label="{{ i18n "nextPage" }}">→</a>{{ end }}
+</nav>
+{{ end }}

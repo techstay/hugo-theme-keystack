@@ -1,0 +1,14 @@
+{{ define "main" }}
+<section class="shelf">
+{{ $label := .Type }}
+{{ if in (slice "tags" "categories" "authors" "series") .Type }}{{ $label = i18n .Type }}{{ end }}
+<div class="eyebrow"><i></i> {{ $label }} / {{ len .Pages }}</div>
+<h1 class="section-title">{{ if or .File (eq $label .Type) }}{{ .Title }}{{ else }}{{ $label }}{{ end }}</h1>
+{{ if eq .Type "categories" }}
+<div class="tiles">{{ range .Pages.ByTitle }}
+<a class="fixed-hit" href="{{ .RelPermalink }}"><div class="tile panel">{{ with .Params.cover }}<img src="{{ . | partial "asset-url.html" }}" alt="">{{ end }}
+<div><h2>{{ .Title }} <sup>{{ len .Pages }}</sup></h2><p>{{ .Description }}</p></div><span class="key">{{ partial "icon.html" "arrow" }}</span></div></a>
+{{ end }}</div>
+{{ else }}
+<div class="tagboard panel">{{ range .Data.Terms.ByCount }}<a class="fixed-hit" href="{{ .Page.RelPermalink }}"><span class="key"><span>#</span>{{ .Page.Title }}<sup>{{ .Count }}</sup></span></a>{{ end }}</div>
+{{ end }}</section>{{ end }}

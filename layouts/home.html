@@ -1,0 +1,21 @@
+{{ define "main" }}
+{{ if eq .Paginator.PageNumber 1 }}
+{{/* Also support sites that only configure Hugo's default HTML and RSS outputs. */}}
+{{ if not (.OutputFormats.Get "json") }}
+  {{ $path := strings.TrimPrefix .Site.BaseURL .Permalink }}
+  {{ $index := resources.FromString (path.Join $path "index.json") (partial "search-index.html" . | string) }}
+  {{ $publish := $index.RelPermalink }}
+{{ end }}
+<section class="hero">
+<div class="intro">
+<div class="eyebrow"><i></i> {{ .Site.Params.lab_name | default .Site.Params.author | default "KeyStack" }} <b>/</b> {{ .Site.Params.lab_title | default (i18n "lab") }}</div>
+<h1>{{ $suffix := i18n "blogSuffix" }}{{ if hasSuffix .Site.Title $suffix }}{{ strings.TrimSuffix $suffix .Site.Title }}<br>{{ $suffix }}{{ else }}{{ .Site.Title }}{{ end }}<span>.</span></h1>
+<p>{{ .Site.Params.subtitle.text | default .Site.Params.description }}</p>
+<div class="actions"><a class="key primary" href="#feed">{{ i18n "browsePosts" }} {{ partial "icon.html" "down" }}</a>
+<button class="key" data-action="console">{{ partial "icon.html" "terminal" }}{{ i18n "terminal" }}</button></div>
+</div>
+{{ partial "pad.html" . }}
+</section>
+{{ end }}
+{{ partial "feed.html" . }}
+{{ end }}

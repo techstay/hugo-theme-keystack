@@ -1,0 +1,3 @@
+{{- $text := .Get 0 | default (.Get "text") -}}
+{{- $type := .Get 1 | default (.Get "type") | default "accent" -}}
+<span class="ks-badge ks-badge-{{ $type }}">{{ $text }}</span>

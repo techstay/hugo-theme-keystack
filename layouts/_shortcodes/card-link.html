@@ -1,0 +1,10 @@
+{{- $title := .Get "title" | default (.Get 0) -}}
+{{- $url := .Get "url" | default (.Get 1) -}}
+{{- $desc := .Get "desc" | default (.Get 2) -}}
+<a class="ks-link-card" href="{{ $url }}"{{ if hasPrefix $url "http" }} target="_blank" rel="noopener noreferrer"{{ end }}>
+  <span class="ks-link-copy">
+    <strong>{{ $title }}</strong>
+    {{- with $desc }}<small>{{ . }}</small>{{ end }}
+  </span>
+  <span class="key ks-link-go" aria-hidden="true">↗</span>
+</a>

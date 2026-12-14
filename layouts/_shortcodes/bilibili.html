@@ -1,0 +1,5 @@
+{{- $id := .Get 0 | default (.Get "bvid") | default (.Get "id") -}}
+{{- $page := .Get 1 | default (.Get "p") | default "1" -}}
+<div class="ks-video">
+  <iframe src="https://player.bilibili.com/player.html?bvid={{ $id }}&page={{ $page }}&high_quality=1&danmaku=0&autoplay=0" scrolling="no" frameborder="0" allowfullscreen loading="lazy" title="{{ i18n "video" $id }}"></iframe>
+</div>

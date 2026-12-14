@@ -1,0 +1,127 @@
+{{- $math := .Params.math -}}
+{{- $useMathJax := or (eq $math "mathjax") (and (ne $math false) (ne $math "katex") .Site.Params.math.mathjax.enable (not .Site.Params.math.katex.enable)) -}}
+{{- $useKaTeX := and (not $useMathJax) (or (eq $math true) (eq $math "katex") (and (ne $math false) .Site.Params.math.katex.enable)) -}}
+{{ if $useKaTeX }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/contrib/auto-render.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.renderMathInElement?.(document.querySelector(".prose"), {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "\\[", right: "\\]", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+    ],
+    throwOnError: false,
+  });
+});
+</script>
+{{ else if $useMathJax }}
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [["$", "$"], ["\\(", "\\)"]],
+    displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+  },
+  options: { skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"] },
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+{{ end }}
+{{ if or .Params.mermaid .Site.Params.mermaid.enable }}
+<script defer src="https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (!window.mermaid) return;
+  const diagrams = [];
+  for (const code of document.querySelectorAll(".prose code[data-lang=mermaid],.prose code.language-mermaid")) {
+    const diagram = document.createElement("div");
+    diagram.className = "mermaid";
+    diagram.dataset.source = code.textContent;
+    diagram.textContent = code.textContent;
+    (code.closest(".highlight") || code.closest(".code") || code.parentElement).replaceWith(diagram);
+    diagrams.push(diagram);
+  }
+  function renderMermaid() {
+    if (!diagrams.length) return;
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: document.documentElement.dataset.mode === "dark" ? "dark" : "default",
+    });
+    for (const diagram of diagrams) {
+      diagram.removeAttribute("data-processed");
+      diagram.textContent = diagram.dataset.source;
+    }
+    mermaid.run({ nodes: diagrams });
+  }
+  renderMermaid();
+  document.addEventListener("keystack:theme", renderMermaid);
+});
+</script>
+{{ end }}
+{{ if or .Params.echarts .Site.Params.echarts.enable }}
+<script defer src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (!window.echarts) return;
+  const items = [];
+  for (const code of document.querySelectorAll(".prose code[data-lang=echarts],.prose code.language-echarts")) {
+    try {
+      const option = JSON.parse(code.textContent);
+      const box = document.createElement("div");
+      box.className = "ks-chart";
+      (code.closest(".highlight") || code.closest(".code") || code.parentElement).replaceWith(box);
+      items.push({ box, option, chart: null });
+    } catch {}
+  }
+  function renderCharts() {
+    const dark = document.documentElement.dataset.mode === "dark";
+    for (const item of items) {
+      item.chart?.dispose();
+      item.chart = echarts.init(item.box, dark ? "dark" : null);
+      item.chart.setOption({ backgroundColor: "transparent", ...item.option });
+    }
+  }
+  renderCharts();
+  document.addEventListener("keystack:theme", renderCharts);
+  addEventListener("resize", () => items.forEach((i) => i.chart?.resize()));
+});
+</script>
+{{ end }}
+{{ if or .Params.chartjs .Site.Params.chartjs.enable }}
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (!window.Chart) return;
+  for (const code of document.querySelectorAll(".prose code[data-lang=chartjs],.prose code.language-chartjs")) {
+    try {
+      const config = JSON.parse(code.textContent);
+      const wrap = document.createElement("div");
+      wrap.className = "ks-chart";
+      const canvas = document.createElement("canvas");
+      wrap.append(canvas);
+      (code.closest(".highlight") || code.closest(".code") || code.parentElement).replaceWith(wrap);
+      new Chart(canvas, config);
+    } catch {}
+  }
+});
+</script>
+{{ end }}
+{{ if or .Params.markmap .Site.Params.markmap.enable }}
+{{/* Prepare the nodes before the autoloader performs its single scan. */}}
+<script>
+for (const code of document.querySelectorAll(".prose code[data-lang=markmap],.prose code.language-markmap")) {
+  const wrap = document.createElement("div");
+  wrap.className = "ks-markmap markmap";
+  const tpl = document.createElement("script");
+  tpl.type = "text/template";
+  tpl.textContent = code.textContent;
+  wrap.append(tpl);
+  (code.closest(".highlight") || code.closest(".code") || code.parentElement).replaceWith(wrap);
+}
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/markmap-autoloader@0.18.10"></script>
+{{ end }}

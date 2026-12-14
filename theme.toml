@@ -1,0 +1,13 @@
+name = "KeyStack"
+description = "A bilingual mechanical desktop for technical writing"
+license = "MIT"
+min_version = "0.171.0"
+homepage = "https://github.com/techstay/hugo-theme-keystack"
+demosite = "https://techstay.github.io/hugo-theme-keystack/"
+licenselink = "https://github.com/techstay/hugo-theme-keystack/blob/main/LICENSE"
+tags = ["blog", "responsive", "multilingual", "dark mode", "search"]
+features = ["pagination", "comments", "archives", "syntax highlighting", "3d keypad"]
+
+[author]
+name = "techstay"
+homepage = "https://techstay.tech/"

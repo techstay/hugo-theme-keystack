@@ -1,0 +1,10 @@
+{
+  "name": "keystack-example",
+  "private": true,
+  "scripts": {
+    "dev": "hugo server",
+    "build": "node build.mjs",
+    "test": "node ../tests/site.mjs"
+  },
+  "dependencies": { "three": "0.180.0" }
+}

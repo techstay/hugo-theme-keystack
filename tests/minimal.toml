@@ -1,0 +1,15 @@
+[outputs]
+home = ["HTML", "RSS"]
+
+[params.keyboard]
+enable = false
+
+[params.comment]
+enable = false
+
+[params.giscus]
+enable = true
+
+[params.footer]
+count = false
+powered = false

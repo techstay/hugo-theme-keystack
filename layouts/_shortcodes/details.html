@@ -1,0 +1,6 @@
+{{- $title := .Get 0 | default (.Get "title") | default (i18n "details") -}}
+{{- $open := eq (printf "%v" (.Get "open")) "true" -}}
+<details class="ks-details"{{ if $open }} open{{ end }}>
+  <summary>{{ $title }}</summary>
+  <div class="ks-details-body">{{ .Inner | .Page.RenderString }}</div>
+</details>

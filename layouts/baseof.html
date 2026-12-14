@@ -1,0 +1,105 @@
+{{ $title := cond .IsHome .Site.Title (printf "%s · %s" .Title .Site.Title) }}
+{{ $canonical := .Permalink }}
+{{ $page := 1 }}
+{{ if or .IsHome (eq .Kind "term") (and .IsSection (ne .Section "archives")) }}
+  {{ $items := .RegularPagesRecursive }}
+  {{ if .IsHome }}{{ $items = where .Site.RegularPages "Section" "in" .Site.Params.mainSections }}{{ end }}
+  {{ $pager := .Paginate $items.ByDate.Reverse }}
+  {{ $page = $pager.PageNumber }}
+  {{ if gt $page 1 }}
+    {{ $canonical = $pager.URL | absURL }}
+    {{ $title = printf "%s · %s" $title (i18n "pageNumber" $page) }}
+  {{ end }}
+{{ end }}
+<!doctype html>
+<html lang="{{ .Language.Locale }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ $title }}</title>
+<meta name="description" content="{{ .Description | default (.Summary | plainify | truncate 145) | default .Site.Params.description }}">
+<link rel="canonical" href="{{ $canonical }}">
+{{ if eq $page 1 }}{{ range .AllTranslations }}<link rel="alternate" hreflang="{{ .Language.Locale }}" href="{{ .Permalink }}">{{ end }}{{ end }}
+{{ with .Site.Home.OutputFormats.Get "rss" }}<link rel="alternate" type="application/rss+xml" href="{{ .Permalink }}">{{ end }}
+{{ with .Site.Params.favicon }}<link rel="icon" href="{{ . | partial "asset-url.html" }}">{{ end }}
+<meta property="og:title" content="{{ $title }}">
+<meta property="og:url" content="{{ $canonical }}">
+{{ with .Params.banner | default .Params.cover | default .Site.Params.banner }}<meta property="og:image" content="{{ partial "asset-url.html" . | absURL }}">{{ end }}
+<script>try{var r=document.documentElement;r.dataset.mode=localStorage.getItem("keystack")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var v=localStorage.getItem("desk-view");if(v)r.dataset.view=v}catch{}</script>
+{{ $colors := "" }}
+{{ if and .IsPage (ne .Layout "profile") }}
+  {{ $banner := .Params.banner | default .Params.cover | default .Site.Params.banner }}
+  {{ if and $banner (not (or (hasPrefix $banner "//") (urls.Parse $banner).IsAbs)) }}
+    {{ $path := (urls.Parse (partial "asset-url.html" $banner)).Path }}
+    {{ with resources.Get (strings.TrimPrefix (relURL "") $path) }}
+      {{ if and (eq .ResourceType "image") (ne .MediaType.SubType "svg") }}
+        {{ $sample := (.Resize "144x").Filter (images.Saturation 120) }}
+        {{ $colors = delimit $sample.Colors " " }}
+      {{ end }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+{{ with resources.Get "lighting.js" | minify }}<script data-colors="{{ $colors }}">{{ .Content | safeJS }}</script>{{ end }}
+{{ with resources.Get "desk.css" | minify | fingerprint }}<link rel="stylesheet" href="{{ .RelPermalink }}">{{ end }}
+{{ with resources.Get "desk.js" | js.Build (dict "minify" true) | fingerprint }}<script defer src="{{ .RelPermalink }}"></script>{{ end }}
+{{ if hugo.IsProduction }}
+{{ with .Site.Params.google_analytics }}
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ . }}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config",{{ . }})</script>
+{{ end }}
+{{ with .Site.Params.clarity }}
+<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script",{{ . }});</script>
+{{ end }}
+{{ with .Site.Params.cloudflare_analytics }}
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{ dict "token" . | jsonify }}'></script>
+{{ end }}
+{{ with .Site.Params.umami }}{{ if .website_id }}
+<script defer src="{{ .script_url | default "https://cloud.umami.is/script.js" }}" data-website-id="{{ .website_id }}"></script>
+{{ end }}{{ end }}
+{{ end }}
+</head>
+{{ $routes := dict }}
+{{ $automatic := slice }}
+{{ range slice "posts" "archives" "categories" "tags" "about" }}
+  {{ $target := . }}
+  {{ if and (eq . "posts") $.Site.Params.mainSections }}{{ $target = index $.Site.Params.mainSections 0 }}{{ end }}
+  {{ $path := "" }}
+  {{ with $.Site.GetPage $target }}
+    {{ $path = .RelPermalink }}
+    {{ $automatic = $automatic | append (dict "url" $path "name" .Title "resolved" true) }}
+  {{ end }}
+  {{ $routes = merge $routes (dict . $path) }}
+{{ end }}
+<body data-messages="{{ partialCached "messages.html" . .Language.Lang }}" data-root="{{ .Site.Home.RelPermalink }}" data-routes="{{ $routes | jsonify }}">
+<header class="mast">
+<div class="wrap bar">
+<a class="brand" href="{{ .Site.Home.RelPermalink }}"><span>{{ partial "icon.html" "stack" }}</span>{{ .Site.Params.author | default .Site.Title }}</a>
+<nav id="nav">
+{{ $labels := slice "posts" "archives" "categories" "tags" "about" }}
+{{ $menu := .Site.Params.menu | default $automatic }}
+{{ range $menu }}
+{{ $url := .url }}
+{{ if not (or .resolved (urls.Parse $url).IsAbs) }}{{ $url = printf "%s/" (strings.TrimSuffix "/" (strings.TrimPrefix "/" $url)) | relLangURL }}{{ end }}
+<a class="fixed-hit" href="{{ $url }}" {{ if hasPrefix $.RelPermalink $url }}aria-current="page"{{ end }}><span class="key">{{ if in $labels .name }}{{ i18n .name }}{{ else }}{{ .name }}{{ end }}</span></a>
+{{ end }}
+</nav>
+<div class="utilities">
+<button class="key search" data-action="search" aria-label="{{ i18n "search" }}">{{ partial "icon.html" "search" }}<kbd>Ctrl K</kbd></button>
+<button class="key mode" data-action="theme" aria-label="{{ i18n "toggleTheme" }}">{{ partial "icon.html" "moon" }}{{ partial "icon.html" "sun" }}</button>
+{{ with .Translations }}{{ range . }}<a class="key lang" hreflang="{{ .Language.Locale }}" href="{{ .RelPermalink }}">{{ $code := index (split .Language.Locale "-") 0 }}{{ i18n (printf "language%s" (title $code)) | default (upper $code) }}</a>{{ end }}{{ else }}<span class="key lang" aria-hidden="true"></span>{{ end }}
+<button class="key menu" data-action="menu" aria-expanded="false" aria-controls="nav" aria-label="{{ i18n "menu" }}">{{ partial "icon.html" "menu" }}</button>
+</div></div>
+</header>
+<main{{ if not (and .IsPage (ne .Layout "profile")) }} class="wrap"{{ end }}>{{ block "main" . }}{{ end }}</main>
+{{ partial "footer.html" . }}
+{{ $algolia := .Site.Params.algolia_search }}
+{{ if and $algolia.enable (not (and $algolia.appid $algolia.apikey $algolia.indexname)) }}
+  {{ warnf "KeyStack: using local search. Algolia requires appID, apiKey and indexName for %s" .Language.Lang }}
+{{ end }}
+<dialog id="palette" {{ if and $algolia.enable $algolia.appid $algolia.apikey $algolia.indexname }}data-app="{{ $algolia.appid }}" data-key="{{ $algolia.apikey }}" data-index="{{ $algolia.indexname }}" data-limit="{{ $algolia.hits.per_page | default 10 }}"{{ end }} aria-label="{{ i18n "terminalAndSearch" }}">
+<form><label for="query">{{ partial "icon.html" "terminal" }}</label><input id="query" autocomplete="off" autofocus placeholder="{{ i18n "searchHint" }}"><button type="button" class="key" data-action="close">Esc</button></form>
+<div id="hits"></div><small>↑ ↓　{{ i18n "shortcuts" }}</small>
+</dialog>
+<dialog id="viewer"><button class="key" data-action="close" aria-label="{{ i18n "close" }}">{{ partial "icon.html" "close" }}</button><img alt=""></dialog>
+<button class="key top" data-action="top" aria-label="{{ i18n "backToTop" }}" hidden>↑</button>
+{{ partial "labs.html" . }}</body></html>

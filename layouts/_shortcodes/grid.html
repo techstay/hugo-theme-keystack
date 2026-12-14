@@ -1,0 +1,2 @@
+{{- $cols := .Get "cols" | default (.Get 0) | default "2" -}}
+<div class="ks-grid" style="--ks-cols:{{ $cols }}">{{ .Inner }}</div>

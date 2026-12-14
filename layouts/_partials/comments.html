@@ -1,0 +1,74 @@
+{{ $cfg := .Site.Params }}
+{{ $names := dict "giscus" "Giscus" "waline" "Waline" "twikoo" "Twikoo" "utterances" "Utterances" "disqus" "Disqus" }}
+{{ $required := dict
+  "giscus" (slice "repo" "repoid" "category" "categoryid")
+  "waline" (slice "serverurl")
+  "twikoo" (slice "envid")
+  "utterances" (slice "repo")
+  "disqus" (slice "shortname")
+}}
+{{ $enabled := slice }}
+{{ range slice "giscus" "waline" "twikoo" "utterances" "disqus" }}
+  {{ $provider := . }}
+  {{ $settings := index $cfg $provider }}
+  {{ if $settings.enable }}
+    {{ $missing := slice }}
+    {{ range index $required $provider }}
+      {{ if not (index $settings .) }}{{ $missing = $missing | append . }}{{ end }}
+    {{ end }}
+    {{ if $missing }}
+      {{ warnf "KeyStack: skipping %s comments. Missing settings: %s" $provider (delimit $missing ", ") }}
+    {{ else }}
+      {{ $enabled = $enabled | append $provider }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+{{ if $enabled }}
+{{ $default := $cfg.comment.default | default "" }}
+{{ if not (in $enabled $default) }}{{ $default = index $enabled 0 }}{{ end }}
+<section class="comments wrap" data-default="{{ $default }}">
+  <h2>{{ $titles := $cfg.comment.title | default dict }}{{ index $titles (lower .Language.Locale) | default (index $titles .Language.Lang) | default (i18n "comments") }}</h2>
+  {{ if gt (len $enabled) 1 }}
+    <div class="comment-picker">
+    {{ range $enabled }}<button class="key" data-provider="{{ . }}" aria-pressed="{{ eq . $default }}">{{ index $names . }}</button>{{ end }}
+    </div>
+  {{ end }}
+  {{ range $enabled }}
+  <div id="comments-{{ . }}" hidden>
+    <template>
+    {{ if eq . "giscus" }}
+      {{ with $cfg.giscus }}
+      <script async src="https://giscus.app/client.js" data-repo="{{ .repo }}" data-repo-id="{{ .repoid }}" data-category="{{ .category }}" data-category-id="{{ .categoryid }}" data-mapping="{{ .mapping | default "pathname" }}" data-strict="{{ .strict | default 0 }}" data-reactions-enabled="{{ if eq .reactionsenabled 0 }}0{{ else }}1{{ end }}" data-emit-metadata="{{ .emitmetadata | default 0 }}" data-input-position="{{ .inputposition | default "bottom" }}" data-light="{{ .theme.light | default "light" }}" data-dark="{{ .theme.dark | default "dark" }}" data-lang="{{ i18n "commentLocale" }}" data-loading="lazy" crossorigin="anonymous"></script>
+      {{ end }}
+    {{ else if eq . "waline" }}
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@waline/client@2.15.8/dist/waline.css">
+      <div id="waline"></div>
+      {{ with $cfg.waline }}
+      <script type="module">
+        import {init} from "https://cdn.jsdelivr.net/npm/@waline/client@2.15.8/dist/waline.mjs";
+        init({
+          el:"#waline", serverURL:{{ .serverurl }}, path:location.pathname,
+          lang:{{ i18n "commentLocale" }}, dark:'html[data-mode="dark"]',
+          pageSize:{{ .pagesize | default 10 }}, pageview:{{ .pageview | default false }},
+          {{ with .locale }}locale:{{ . }},{{ end }}
+          {{ with .emoji }}emoji:{{ . }},{{ end }}
+          {{ with .meta }}meta:{{ . }},{{ end }}
+          {{ with .requiredmeta }}requiredMeta:{{ . }},{{ end }}
+          wordLimit:{{ .wordlimit | default 0 }}
+        });
+      </script>
+      {{ end }}
+    {{ else if eq . "twikoo" }}
+      <div id="twikoo"></div>
+      <script src="https://cdn.jsdelivr.net/npm/twikoo@1.6.44/dist/twikoo.all.min.js" data-env="{{ $cfg.twikoo.envid }}" data-region="{{ $cfg.twikoo.region }}"></script>
+    {{ else if eq . "utterances" }}
+      <script async src="https://utteranc.es/client.js" repo="{{ $cfg.utterances.repo }}" issue-term="{{ $cfg.utterances.issue_term | default "pathname" }}" theme="{{ $cfg.utterances.theme | default "auto" }}" crossorigin="anonymous"></script>
+    {{ else if eq . "disqus" }}
+      <div id="disqus_thread"></div>
+      <script async src="{{ printf "https://%s.disqus.com/embed.js" $cfg.disqus.shortname | safeURL }}"></script>
+    {{ end }}
+    </template>
+  </div>
+  {{ end }}
+</section>
+{{ end }}

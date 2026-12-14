@@ -1,0 +1,60 @@
+{{ define "main" }}
+{{ if eq .Layout "profile" }}
+<section class="hero profile">
+<div class="intro">
+<div class="identity">{{ with .Site.Params.avatar }}<img src="{{ . | partial "asset-url.html" }}" alt="">{{ end }}<div><h1>{{ .Params.greeting }}</h1><strong>{{ .Params.role }}</strong></div></div>
+{{ .Content }}
+<div class="tools">{{ range .Site.Params.social }}<a class="key" href="{{ .url }}">{{ .title }} ↗</a>{{ end }}{{ with .Site.Params.journal_url }}<a class="key" href="{{ . }}">{{ $.Params.journal }} ↗</a>{{ end }}</div>
+</div>{{ partial "pad.html" . }}</section>
+<h2 class="section-title">{{ .Params.picks_title }}</h2>
+{{ range first 3 (where .Site.RegularPages "Section" "in" .Site.Params.mainSections).ByDate.Reverse }}
+<a class="record" href="{{ .RelPermalink }}">{{ if not .Date.IsZero }}<time>{{ .Date.Format "2006.01" }}</time>{{ end }}<strong>{{ .Title }}</strong>{{ partial "icon.html" "arrow" }}</a>
+{{ end }}
+{{ else }}
+<div id="progress"></div>
+<article class="reading">
+<header class="article-head">
+  {{ with .Params.banner | default .Params.cover | default .Site.Params.banner }}
+    <img src="{{ . | partial "asset-url.html" }}" alt="" fetchpriority="high">
+  {{ end }}
+  <div class="wrap">
+    <div class="banner-topics">{{ range .GetTerms "categories" }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</div>
+    {{/* Let long product names wrap at camel-case boundaries. */}}
+    <h1>{{ .Title | htmlEscape | replaceRE "([a-z])([A-Z])" "$1<wbr>$2" | safeHTML }}</h1>
+    <div class="stamp">
+      {{ if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006.01.02" }}</time>{{ end }}
+      {{ if and .Site.Params.show_update_time (gt .Lastmod .Date) }}<span>{{ i18n "updated" (.Lastmod.Format "2006.01.02") }}</span>{{ end }}
+      <span>{{ partial "icon.html" "clock" }}{{ i18n "minutes" .ReadingTime }}</span>
+    </div>
+  </div>
+</header>
+{{ $toc := and (ne .Site.Params.toc false) (ne .Params.toc false) (in .TableOfContents "<li") }}
+<div class="reader wrap{{ if not $toc }} single-column{{ end }}">
+<div class="sheet panel">
+<div class="reading-bar">
+<div class="chips">{{ range .GetTerms "tags" }}<a href="{{ .RelPermalink }}">#{{ .Title }}</a>{{ end }}</div>
+<div class="tools">
+<button class="key" data-action="smaller" aria-label="{{ i18n "smaller" }}">A−</button><button class="key" data-action="larger" aria-label="{{ i18n "larger" }}">A+</button>
+<button class="key" data-action="resume" hidden>{{ i18n "resume" }} ↓</button>
+</div>
+</div>
+<div class="prose">
+{{ if and .Site.Params.outdate.enable (ne .Params.outdate false) (not .Lastmod.IsZero) }}
+  {{ if gt (div (sub now.Unix .Lastmod.Unix) 86400) (.Site.Params.outdate.daysago | default 365) }}
+  <blockquote class="outdate">{{ i18n "outdated" (.Lastmod.Format "2006-01-02") }}</blockquote>
+  {{ end }}
+{{ end }}
+{{ .Content }}
+{{ partial "article-extras.html" . }}
+</div>
+</div>
+{{ if $toc }}<aside class="toc panel"><details open><summary>{{ i18n "contents" }}</summary>{{ .TableOfContents }}</details></aside>{{ end }}
+</div>
+<nav class="neighbors wrap">{{ with .PrevInSection }}<a href="{{ .RelPermalink }}">← {{ .Title }}</a>{{ end }}{{ with .NextInSection }}<a href="{{ .RelPermalink }}">{{ .Title }} →</a>{{ end }}</nav>
+</article>
+{{ partial "enhancements.html" . }}
+{{ end }}
+{{ if and (ne .Params.comment false) (ne .Params.comments false) (ne .Site.Params.comment.enable false) }}
+  {{ partial "comments.html" . }}
+{{ end }}
+{{ end }}

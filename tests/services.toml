@@ -1,0 +1,24 @@
+[params.comment]
+default = "waline"
+[params.giscus]
+enable = true
+repo = "example/demo"
+repoId = "test"
+category = "Announcements"
+categoryId = "test"
+[params.waline]
+enable = true
+serverURL = "https://comments.example.org"
+[params.twikoo]
+enable = true
+envId = "https://twikoo.example.org"
+[params.utterances]
+enable = true
+repo = "example/demo"
+[params.disqus]
+enable = true
+shortname = "example"
+[params.math.katex]
+enable = true
+[params.mermaid]
+enable = true
