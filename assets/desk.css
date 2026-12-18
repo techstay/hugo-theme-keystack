@@ -1988,7 +1988,7 @@ html.code-lock {
 .toc li {
   margin: 8px 0;
 }
-.toc a {
+.toc a:not(.cover):not(.key) {
   display: block;
   overflow-wrap: anywhere;
   word-break: break-word;
