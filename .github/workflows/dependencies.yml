@@ -1,0 +1,19 @@
+name: Check CDN integrity and dependencies
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths: ["**/*.toml", "**/*.yaml", "**/*.yml", "scripts/**", "tests/**", "layouts/**"]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node tests/sync.mjs
+      - run: node scripts/check-dependencies.mjs

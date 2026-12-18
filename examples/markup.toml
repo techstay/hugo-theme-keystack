@@ -1,0 +1,18 @@
+# Optional Goldmark overrides for sites that use math delimiters or TOC tuning.
+# Code syntax highlighting (noClasses = false) is already built into KeyStack's
+# render-codeblock hook and does not need to be copied here.
+[markup.goldmark]
+  [markup.goldmark.parser]
+    wrapStandAloneImageWithinParagraph = false
+    [markup.goldmark.parser.attribute]
+      block = true
+
+  [markup.goldmark.extensions.passthrough]
+    enable = true
+    [markup.goldmark.extensions.passthrough.delimiters]
+      block = [['\[', '\]'], ['$$', '$$']]
+      inline = [['\(', '\)']]
+
+[markup.tableOfContents]
+  startLevel = 2
+  endLevel = 4

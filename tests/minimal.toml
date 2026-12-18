@@ -1,6 +1,9 @@
 [outputs]
 home = ["HTML", "RSS"]
 
+[params]
+autospace = false
+
 [params.keyboard]
 enable = false
 

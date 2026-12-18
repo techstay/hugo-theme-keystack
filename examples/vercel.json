@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "hugo",
+  "build": {
+    "env": {
+      "HUGO_VERSION": "0.172.3"
+    }
+  },
+  "installCommand": "dnf install -y golang jq",
+  "buildCommand": "module=$(hugo config mounts | sed -n '/^{/,$p' | jq -er 'select(.path | endswith(\"/hugo-theme-keystack\")).dir') && node \"$module/scripts/build.mjs\"",
+  "outputDirectory": "public"
+}

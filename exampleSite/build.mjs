@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { syncAlgolia } from "../scripts/sync-algolia.mjs";
 
 const env = process.env;
 const vercel = env.VERCEL_ENV === "production"
@@ -14,4 +15,9 @@ if (base) {
   if (!url.pathname.endsWith("/")) url.pathname += "/";
   args.push("--baseURL", url.href);
 }
-execFileSync("hugo", args, { stdio: "inherit" });
+const deployEnv = env.VERCEL_ENV || (env.CONTEXT && env.CONTEXT !== "production" ? "preview" : env.HUGO_DEPLOY_ENV);
+execFileSync("hugo", args, {
+  stdio: "inherit",
+  env: { ...env, HUGO_DEPLOY_ENV: deployEnv || "production" },
+});
+await syncAlgolia();

@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "hugo server",
     "build": "node build.mjs",
+    "algolia": "node ../scripts/sync-algolia.mjs",
     "test": "node ../tests/site.mjs"
-  },
-  "dependencies": { "three": "0.180.0" }
+  }
 }
