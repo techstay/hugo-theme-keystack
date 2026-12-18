@@ -2,6 +2,11 @@
 
 All notable changes to KeyStack are documented in this file.
 
+## [v0.1.1] - 2026-12-15
+
+### Changed
+- Reduced the keyboard preview from two WebP files (21,606 bytes) to one 200 × 175 WebP (4,518 bytes) with CSS key and edge lighting.
+
 ## [v0.1.0] - 2026-12-15
 
 ### Added

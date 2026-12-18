@@ -5,26 +5,33 @@ defaultContentLanguage = "en"
 enableRobotsTXT = true
 
 [pagination]
-pagerSize = 3
+pagerSize = 2
 
 [outputs]
 home = ["HTML", "RSS", "JSON"]
 
-[markup]
-  [markup.highlight]
-    noClasses = false
-  [markup.goldmark.extensions.passthrough]
-    enable = true
-    [markup.goldmark.extensions.passthrough.delimiters]
-      block = [['\[', '\]'], ['$$', '$$']]
-      inline = [['\(', '\)'], ['$', '$']]
+[markup.goldmark.parser]
+  wrapStandAloneImageWithinParagraph = false
+  [markup.goldmark.parser.attribute]
+    block = true
+[markup.goldmark.renderer]
+  unsafe = true
+[markup.goldmark.extensions.passthrough]
+  enable = true
+  [markup.goldmark.extensions.passthrough.delimiters]
+    block = [['\[', '\]'], ['$$', '$$']]
+    inline = [['\(', '\)'], ['$', '$']]
+[markup.tableOfContents]
+  startLevel = 2
+  endLevel = 4
 
 [params]
-author = "Byte Notes"
-lab_title = "Field Guide"
+author = "KeyStack Demo"
+lab_name = "KeyStack"
+lab_title = "Feature Showcase"
 mainSections = ["posts"]
 show_update_time = true
-share = ["copy"]
+share = ["copy", "twitter"]
   [params.footer]
   since = 2024
   count = true
@@ -34,21 +41,52 @@ share = ["copy"]
   license_type = "by"
   [params.outdate]
   enable = true
-  daysAgo = 730
+  daysAgo = 365
+  [[params.social]]
+  name = "github"
+  title = "GitHub"
+  url = "https://github.com/techstay/hugo-theme-keystack"
+
+  # Optional production features (see theme hugo.toml for all defaults):
+  # google_analytics = "G-XXXXXXXXXX"
+  # clarity = "YOUR_CLARITY_PROJECT_ID"
+  # [params.adsense]
+  #   enable = true
+  #   client = "ca-pub-XXXXXXXXXXXXXXXX"
+  # [params.algolia_search]
+  #   enable = true
+  #   appID = "YOUR_ALGOLIA_APP_ID"
+  #   apiKey = "YOUR_SEARCH_ONLY_KEY"
+  #   indexName = "index.en"
+  # [params.giscus]
+  #   enable = true
+  #   repo = "owner/repo"
+  #   repoId = "..."
+  #   category = "Announcements"
+  #   categoryId = "..."
 
 [languages.en]
 weight = 1
 locale = "en-US"
-title = "Small Systems"
+title = "KeyStack Demo"
 contentDir = "content/en"
   [languages.en.params]
-  description = "Field notes on code, design and the tools we use every day."
+  description = "Live feature showcase and regression test site for the KeyStack Hugo theme."
 
 [languages.zh]
 weight = 2
 locale = "zh-CN"
-title = "小小系统"
+title = "KeyStack 示例站"
 contentDir = "content/zh"
 hasCJKLanguage = true
   [languages.zh.params]
-  description = "用小实验记录编程、设计和日常工具中的细节。"
+  description = "KeyStack Hugo 主题的全功能实景展示与回归测试站点。"
+
+[languages.ja]
+weight = 3
+locale = "ja-JP"
+title = "KeyStack デモサイト"
+contentDir = "content/ja"
+hasCJKLanguage = true
+  [languages.ja.params]
+  description = "KeyStack Hugo テーマの全機能ショーケース兼リグレッションテスト用デモサイト。"
