@@ -52,6 +52,9 @@ try {
     assert.equal(index.length, 6);
     const home = read(lang + "index.html");
     assert.ok(home.includes('data-autospace="true"'));
+    assert.ok(home.includes('data-wide="true"'));
+    assert.ok(!home.includes('data-action="wide"'));
+    assert.ok(read(lang + "posts/getting-started/index.html").includes('data-action="wide"'));
     assert.match(home, /pad-base\.[a-f0-9]+\.webp" width="200" height="175"/);
     assert.doesNotMatch(home, /pad-glow/);
     const about = read(lang + "about/index.html");
@@ -279,6 +282,17 @@ try {
     ].join("\n") + "\n",
   );
   writeFileSync(
+    join(miniSite, "content/posts/second.md"),
+    [
+      "---",
+      'title: "Second Note"',
+      "date: 2026-01-02",
+      'description: "Target summary for internal post-link card."',
+      "---",
+      "Hello second post.",
+    ].join("\n") + "\n",
+  );
+  writeFileSync(
     join(miniSite, "content/posts/demo.md"),
     [
       "---",
@@ -290,6 +304,8 @@ try {
       '{{< badge "v2" "tip" >}} {{< bilibili bvid="BV1xx411c7mD" p="2" >}}',
       '{{< details "More" >}}Extra info{{< /details >}}',
       '{{< grid cols="2" >}}{{< card-link title="Docs" url="https://example.org/docs" desc="Guide" >}}{{< /grid >}}',
+      '{{< post-link "posts/second" >}}',
+      '{{< gallery cols="2" >}}![One](/img/one.png)\n![Two](/img/two.png){{< /gallery >}}',
       '{{< spoiler >}}secret{{< /spoiler >}}',
       '{{< tabs >}}{{< tab "One" >}}Alpha{{< /tab >}}{{< tab "Two" >}}Beta{{< /tab >}}{{< /tabs >}}',
       "<!--more-->",
@@ -303,8 +319,16 @@ try {
   assert.ok(miniPost.includes("text=A+%26+B%3F+%231") && !miniPost.includes("%2526"), "X share link should urlquery-encode title without double-encoding");
   assert.ok(miniPost.includes("title=A+%26+B%3F+%231") && !miniPost.includes("%2526"), "Weibo share link should urlquery-encode title without double-encoding");
   assert.ok(miniPost.includes('class="chroma"'), "built-in render-codeblock should highlight without site markup config");
+  assert.ok(!miniPost.includes("banner-topics"), "article banner should not render categories above the title");
+  assert.ok(
+    miniPost.includes('<div class="chips"><a class="topic" href="/categories/dev/">Dev</a><span class="chip-sep" aria-hidden="true"></span><a href="/tags/go/">#Go</a></div>'),
+    "article reading bar should render category chips before tags",
+  );
+  assert.ok(miniPost.includes('class="ks-post-card"') && miniPost.includes("Second Note"), "post-link shortcode should render internal post card");
+  assert.ok(miniPost.includes('class="ks-gallery"'), "gallery shortcode should render photo wall wrapper");
+  assert.ok(miniPost.includes("字</span>"), "article header should render word count");
   const miniRss = miniRead("index.xml");
-  assert.ok(!miniRss.includes("&lt;iframe") && !miniRss.includes("&lt;button") && !miniRss.includes("&lt;details") && !miniRss.includes("ks-grid") && !miniRss.includes("ks-badge"), "RSS must strip shortcode interactive/styled markup");
+  assert.ok(!miniRss.includes("&lt;iframe") && !miniRss.includes("&lt;button") && !miniRss.includes("&lt;details") && !miniRss.includes("ks-grid") && !miniRss.includes("ks-badge") && !miniRss.includes("ks-post-card") && !miniRss.includes("ks-gallery"), "RSS must strip shortcode interactive/styled markup");
   assert.ok(miniRss.includes("https://www.bilibili.com/video/BV1xx411c7mD/?p=2"), "bilibili.xml should emit watch link");
   assert.ok(miniRss.includes("Alpha") && miniRss.includes("Beta") && miniRss.includes("Extra info"), "tabs.xml and details.xml should emit all content");
 

@@ -86,8 +86,26 @@ with sync_playwright() as pw:
     assert after_mode != before_mode and after_mode in ("dark", "light")
     page.locator(".prose .mermaid svg").nth(1).wait_for()
 
-    # 3. Code & typography: >18-line auto-folding code block + image zoom lightbox
+    # 3. Code & typography: >18-line auto-folding code block + image zoom lightbox + wide reading toggle
     page.goto(base + "posts/code-and-typography/")
+    page.set_viewport_size({"width": 1440, "height": 820})
+    wide_btn = page.locator('button[data-action="wide"]')
+    wide_btn.wait_for()
+    assert page.evaluate("document.documentElement.dataset.wide") == "true"
+    assert wide_btn.get_attribute("aria-pressed") == "true"
+    wide_w = page.evaluate("document.querySelector('.reader').getBoundingClientRect().width")
+    wide_btn.click()
+    assert page.evaluate("document.documentElement.dataset.wide") == "false"
+    assert wide_btn.get_attribute("aria-pressed") == "false"
+    page.wait_for_function("(prev) => document.querySelector('.reader').getBoundingClientRect().width < prev - 80", arg=wide_w)
+    wide_btn.click()
+    assert page.evaluate("document.documentElement.dataset.wide") == "true"
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 390, "height": 820})
+    assert not wide_btn.is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1280, "height": 820})
+
     folded = page.locator(".code.collapsed").first
     folded.wait_for()
     folded.locator(".code-toggle").click()
@@ -99,6 +117,28 @@ with sync_playwright() as pw:
     page.locator("#viewer[open] img").wait_for()
     page.keyboard.press("Escape")
     page.locator("#viewer[open]").wait_for(state="hidden")
+
+    # Heading deep-link anchor copy + hash update
+    anchor = page.locator(".prose h2 .ks-heading-anchor").first
+    anchor.evaluate("el => el.scrollIntoView()")
+    anchor.click(force=True)
+    assert "is-copied" in (anchor.get_attribute("class") or "")
+    assert "#" in page.url
+
+    # Scroll down so reading controls dock beside the sticky TOC
+    page.set_viewport_size({"width": 1440, "height": 820})
+    page.evaluate("window.scrollTo(0, 900)")
+    page.locator(".reading-dock.is-active .reading-controls").wait_for()
+    page.locator('.reading-dock.is-active button[data-action="larger"]').click()
+    page.evaluate("window.scrollTo(0, 0)")
+    page.locator(".reading-bar .reading-controls").wait_for()
+
+    # Hover banner preload on home feed card
+    page.goto(base)
+    first_card = page.locator("article.plate[data-banner-preload]").first
+    if first_card.count() > 0:
+        first_card.hover()
+        assert page.locator('head link[rel="preload"][as="image"]').count() >= 1
 
     assert not errors, f"Uncaught page errors: {errors}"
     browser.close()

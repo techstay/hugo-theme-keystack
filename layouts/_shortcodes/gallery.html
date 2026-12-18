@@ -1,0 +1,4 @@
+{{- $cols := .Get "cols" | default (.Get 0) | default "" -}}
+<div class="ks-gallery"{{ with $cols }} data-cols="{{ . }}" style="--ks-gallery-cols:{{ . }}"{{ end }}>
+{{- .Inner | .Page.RenderString -}}
+</div>

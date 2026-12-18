@@ -14,7 +14,8 @@
 {{ end }}
 <div class="cards">
 {{ range $pager.Pages }}
-<article class="plate tilt">
+{{ $banner := .Params.banner | default .Params.cover | default .Site.Params.banner }}
+<article class="plate tilt"{{ with $banner }} data-banner-preload="{{ . | partial "asset-url.html" }}"{{ end }}>
 <a class="cover" href="{{ .RelPermalink }}" tabindex="-1" aria-hidden="true">{{ with .Params.cover | default .Site.Params.banner }}<img src="{{ partial "thumb-url.html" (dict "url" (. | partial "asset-url.html") "width" 720) }}" loading="lazy" alt="">{{ end }}</a>
 <div class="copy">
 <div class="stamp">{{ range first 1 (.GetTerms "categories") }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }} {{ if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "2006.01.02" }}</time>{{ end }} <span>{{ partial "icon.html" "clock" }}{{ i18n "minutes" .ReadingTime }}</span></div>

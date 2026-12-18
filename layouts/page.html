@@ -18,12 +18,12 @@
     <img src="{{ . | partial "asset-url.html" }}" alt="" fetchpriority="high">
   {{ end }}
   <div class="wrap">
-    <div class="banner-topics">{{ range .GetTerms "categories" }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</div>
     {{/* Let long product names wrap at camel-case boundaries. */}}
     <h1>{{ .Title | htmlEscape | replaceRE "([a-z])([A-Z])" "$1<wbr>$2" | safeHTML }}</h1>
     <div class="stamp">
       {{ if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "2006.01.02" }}</time>{{ end }}
       {{ if and .Site.Params.show_update_time (gt .Lastmod .Date) }}<span>{{ i18n "updated" (.Lastmod.Format "2006.01.02") }}</span>{{ end }}
+      {{ if gt .WordCount 0 }}<span>{{ partial "icon.html" "words" }}{{ i18n "wordCount" .WordCount }}</span>{{ end }}
       <span>{{ partial "icon.html" "clock" }}{{ i18n "minutes" .ReadingTime }}</span>
     </div>
   </div>
@@ -31,11 +31,15 @@
 {{ $toc := and (ne .Site.Params.toc false) (ne .Params.toc false) (in .TableOfContents "<li") }}
 <div class="reader wrap{{ if not $toc }} single-column{{ end }}">
 <div class="sheet panel">
+{{ $categories := .GetTerms "categories" }}
+{{ $tags := .GetTerms "tags" }}
 <div class="reading-bar">
-<div class="chips">{{ range .GetTerms "tags" }}<a href="{{ .RelPermalink }}">#{{ .Title }}</a>{{ end }}</div>
+{{ if or $categories $tags }}<div class="chips">{{ range $categories }}<a class="topic" href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}{{ if and $categories $tags }}<span class="chip-sep" aria-hidden="true"></span>{{ end }}{{ range $tags }}<a href="{{ .RelPermalink }}">#{{ .Title }}</a>{{ end }}</div>{{ end }}
 <div class="tools">
-<button class="key" data-action="smaller" aria-label="{{ i18n "smaller" }}">A−</button><button class="key" data-action="larger" aria-label="{{ i18n "larger" }}">A+</button>
-<button class="key" data-action="resume" hidden>{{ i18n "resume" }} ↓</button>
+<div class="reading-controls">
+<button type="button" class="key" data-action="smaller" aria-label="{{ i18n "smaller" }}">A−</button><button type="button" class="key" data-action="larger" aria-label="{{ i18n "larger" }}">A+</button><button type="button" class="key wide" data-action="wide" aria-pressed="false" aria-label="{{ i18n "toggleWide" }}" title="{{ i18n "toggleWide" }}">{{ partial "icon.html" "expandWidth" }}{{ partial "icon.html" "compressWidth" }}</button>
+</div>
+<button type="button" class="key" data-action="resume" hidden>{{ i18n "resume" }} ↓</button>
 </div>
 </div>
 <div class="prose">
@@ -48,9 +52,45 @@
 {{ partial "article-extras.html" . }}
 </div>
 </div>
-{{ if $toc }}<aside class="toc panel"><details open><summary>{{ i18n "contents" }}</summary>{{ .TableOfContents }}</details></aside>{{ end }}
+{{ if $toc }}
+<div class="reader-rail">
+<div class="reading-dock panel" aria-hidden="true"></div>
+<aside class="toc panel"><details open><summary>{{ i18n "contents" }}</summary>{{ .TableOfContents }}</details></aside>
 </div>
-<nav class="neighbors wrap">{{ with .PrevInSection }}<a href="{{ .RelPermalink }}">← {{ .Title }}</a>{{ end }}{{ with .NextInSection }}<a href="{{ .RelPermalink }}">{{ .Title }} →</a>{{ end }}</nav>
+{{ else }}
+<div class="reading-dock reading-dock-floating panel" aria-hidden="true"></div>
+{{ end }}
+</div>
+{{ if or .PrevInSection .NextInSection }}
+<nav class="neighbors wrap" aria-label="{{ i18n "articleNavigation" }}">
+{{ with .PrevInSection }}
+{{ $cover := .Params.cover | default .Params.banner | default $.Site.Params.banner }}
+{{ $banner := .Params.banner | default .Params.cover | default $.Site.Params.banner }}
+<a class="neighbor neighbor-prev fixed-hit" href="{{ .RelPermalink }}"{{ with $banner }} data-banner-preload="{{ . | partial "asset-url.html" }}"{{ end }}>
+<div class="neighbor-card panel">
+<div class="neighbor-thumb">{{ with $cover }}<img src="{{ partial "thumb-url.html" (dict "url" (. | partial "asset-url.html") "width" 480) }}" loading="lazy" alt="">{{ end }}</div>
+<div class="neighbor-body">
+<div class="neighbor-meta"><span class="neighbor-key" aria-hidden="true">←</span><span class="neighbor-dir">{{ i18n "prevPost" }}</span>{{ if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "2006.01.02" }}</time>{{ end }}</div>
+<strong class="neighbor-title"><span>{{ .Title }}</span></strong>
+</div>
+</div>
+</a>
+{{ end }}
+{{ with .NextInSection }}
+{{ $cover := .Params.cover | default .Params.banner | default $.Site.Params.banner }}
+{{ $banner := .Params.banner | default .Params.cover | default $.Site.Params.banner }}
+<a class="neighbor neighbor-next fixed-hit" href="{{ .RelPermalink }}"{{ with $banner }} data-banner-preload="{{ . | partial "asset-url.html" }}"{{ end }}>
+<div class="neighbor-card panel">
+<div class="neighbor-thumb">{{ with $cover }}<img src="{{ partial "thumb-url.html" (dict "url" (. | partial "asset-url.html") "width" 480) }}" loading="lazy" alt="">{{ end }}</div>
+<div class="neighbor-body">
+<div class="neighbor-meta">{{ if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "2006.01.02" }}</time>{{ end }}<span class="neighbor-dir">{{ i18n "nextPost" }}</span><span class="neighbor-key" aria-hidden="true">→</span></div>
+<strong class="neighbor-title"><span>{{ .Title }}</span></strong>
+</div>
+</div>
+</a>
+{{ end }}
+</nav>
+{{ end }}
 </article>
 {{ partial "enhancements.html" . }}
 {{ end }}

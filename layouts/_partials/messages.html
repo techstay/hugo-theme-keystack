@@ -1,11 +1,11 @@
 {{- $messages := dict -}}
 {{- range slice
   "about" "archives" "assemble" "categories" "collapse"
-  "commentLocale" "commentsUnavailable" "copy" "copyLink" "dialHint"
-  "digitalRain" "exit" "expand" "explode" "fullscreen"
+  "commentLocale" "commentsUnavailable" "copied" "copy" "copyLink" "copySectionLink" "dialHint"
+  "digitalRain" "enterWide" "exit" "exitWide" "expand" "explode" "fullscreen"
   "hue" "indexUnavailable" "loading"
   "neonPipes" "noMatches" "randomPost"
-  "switchTheme" "tags" "zoom"
+  "switchTheme" "tags" "toggleWide" "zoom"
 -}}
   {{- $messages = merge $messages (dict . (i18n .)) -}}
 {{- end -}}

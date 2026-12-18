@@ -62,11 +62,41 @@ function syncTheme() {
   const mode = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   applyMode(mode);
 }
+function syncWideButtons(wide) {
+  for (const btn of all('[data-action="wide"]')) {
+    btn.setAttribute("aria-pressed", String(wide));
+    const label = wide ? messages.exitWide : messages.enterWide;
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+  }
+}
+function applyWide(wide) {
+  const next = wide ? "true" : "false";
+  const changed = root.dataset.wide !== next;
+  root.dataset.wide = next;
+  syncWideButtons(wide);
+  if (changed) {
+    document.dispatchEvent(new CustomEvent("keystack:wide", { detail: wide }));
+  }
+}
+function toggleWide() {
+  const wide = root.dataset.wide !== "true";
+  save("desk-wide", String(wide));
+  applyWide(wide);
+}
+syncWideButtons(root.dataset.wide === "true");
 addEventListener("pageshow", (e) => {
-  if (e.persisted) syncTheme();
+  if (e.persisted) {
+    syncTheme();
+    const savedWide = read("desk-wide");
+    if (savedWide === "true" || savedWide === "false") applyWide(savedWide === "true");
+  }
 });
 addEventListener("storage", (e) => {
   if (e.key === "keystack") syncTheme();
+  if (e.key === "desk-wide" && (e.newValue === "true" || e.newValue === "false")) {
+    applyWide(e.newValue === "true");
+  }
 });
 const comments = $(".comments");
 function updateComments() {
@@ -118,6 +148,7 @@ if (comments) {
 const actions = {
   menu: () => showMenu(!nav.classList.contains("shown")),
   theme,
+  wide: toggleWide,
   search: () => openSearch(""),
   console: () => openSearch("/"),
   top: () => window.scrollTo(0, 0),
@@ -190,6 +221,7 @@ document.addEventListener("keydown", (e) => {
 const commands = [
   ["random", messages.randomPost],
   ["theme", messages.switchTheme],
+  ["wide", messages.toggleWide],
   ["matrix", messages.digitalRain],
   ["pipes", messages.neonPipes],
   ["archives", messages.archives],
@@ -715,8 +747,39 @@ if (prose) {
     body.append(gutter, pre);
     frame.append(head, body);
   }
+  const viewer = $("#viewer");
+  const viewerImg = $("#viewer img");
+  const viewerCaption = $("#viewer .viewer-caption");
+  const viewerCounter = $("#viewer .viewer-counter");
+  const viewerPrev = $("#viewer [data-viewer=prev]");
+  const viewerNext = $("#viewer [data-viewer=next]");
+  const viewerImgs = [];
+  let viewerIndex = 0;
+
+  function showViewerAt(index) {
+    if (!viewer || !viewerImg || !viewerImgs.length) return;
+    viewerIndex = (index + viewerImgs.length) % viewerImgs.length;
+    const current = viewerImgs[viewerIndex];
+    viewerImg.src = current.currentSrc || current.src;
+    viewerImg.alt = current.alt || "";
+    if (viewerCaption) {
+      const cap = (current.alt || "").trim();
+      viewerCaption.textContent = cap;
+      viewerCaption.hidden = !cap;
+    }
+    const multi = viewerImgs.length > 1;
+    if (viewerPrev) viewerPrev.hidden = !multi;
+    if (viewerNext) viewerNext.hidden = !multi;
+    if (viewerCounter) {
+      viewerCounter.textContent = `${viewerIndex + 1} / ${viewerImgs.length}`;
+      viewerCounter.hidden = !multi;
+    }
+  }
+
   for (const img of all("img", prose)) {
     if (img.closest("a")) continue;
+    const idx = viewerImgs.length;
+    viewerImgs.push(img);
     const zoom = document.createElement("button");
     zoom.type = "button";
     zoom.className = "zoom";
@@ -724,10 +787,28 @@ if (prose) {
     img.before(zoom);
     zoom.append(img);
     zoom.onclick = () => {
-      $("#viewer img").src = img.src;
-      $("#viewer img").alt = img.alt;
-      $("#viewer").showModal();
+      showViewerAt(idx);
+      if (!viewer.open) viewer.showModal();
     };
+  }
+  if (viewer) {
+    viewerPrev?.addEventListener("click", () => showViewerAt(viewerIndex - 1));
+    viewerNext?.addEventListener("click", () => showViewerAt(viewerIndex + 1));
+    viewer.addEventListener("click", (e) => {
+      if (e.target === viewer || e.target.classList?.contains("viewer-stage")) {
+        viewer.close();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!viewer.open || viewerImgs.length <= 1) return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        showViewerAt(viewerIndex - 1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        showViewerAt(viewerIndex + 1);
+      }
+    });
   }
   for (const tabs of all(".ks-tabs", prose)) {
     const btns = all(".ks-tab-btn", tabs);
@@ -765,7 +846,83 @@ if (prose) {
       else sp.setAttribute("aria-label", label);
     };
   }
+  const readingBar = $(".reading-bar");
+  const readingControls = $(".reading-controls");
+  const readingDock = $(".reading-dock");
+  if (readingBar && readingControls && readingDock) {
+    const slot = document.createElement("div");
+    slot.className = "reading-controls-slot";
+    readingControls.before(slot);
+    slot.append(readingControls);
+    let docked = false;
+    const setDocked = (next) => {
+      if (docked === next) return;
+      docked = next;
+      if (next) {
+        slot.style.minHeight = readingControls.offsetHeight + "px";
+        slot.style.minWidth = readingControls.offsetWidth + "px";
+        readingDock.append(readingControls);
+        readingDock.classList.add("is-active");
+        readingDock.setAttribute("aria-hidden", "false");
+      } else {
+        readingDock.classList.remove("is-active");
+        readingDock.setAttribute("aria-hidden", "true");
+        slot.append(readingControls);
+        slot.style.minHeight = "";
+        slot.style.minWidth = "";
+        if (!motion.matches) {
+          readingControls.animate(
+            [
+              { opacity: 0.4, transform: "translateY(6px) scale(0.96)" },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.22, 1.28)" },
+          );
+        }
+      }
+    };
+    if (typeof IntersectionObserver !== "undefined") {
+      const io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          setDocked(!entry.isIntersecting && entry.boundingClientRect.top < 84);
+        },
+        { rootMargin: "-84px 0px 0px 0px", threshold: 0 },
+      );
+      io.observe(readingBar);
+    }
+  }
   const titles = all("h2,h3,h4", prose);
+  for (const heading of titles) {
+    if (!heading.id || $(".ks-heading-anchor", heading)) continue;
+    heading.classList.add("has-anchor");
+    const anchor = document.createElement("a");
+    anchor.className = "ks-heading-anchor";
+    anchor.href = "#" + heading.id;
+    anchor.textContent = "#";
+    anchor.setAttribute("aria-label", messages.copySectionLink);
+    anchor.title = messages.copySectionLink;
+    let anchorTimer;
+    anchor.onclick = async (e) => {
+      e.preventDefault();
+      const url = location.origin + location.pathname + "#" + heading.id;
+      history.replaceState(null, "", "#" + heading.id);
+      clearTimeout(anchorTimer);
+      anchor.textContent = "✓";
+      anchor.classList.add("is-copied");
+      anchor.title = messages.copied;
+      anchorTimer = setTimeout(() => {
+        anchor.textContent = "#";
+        anchor.classList.remove("is-copied");
+        anchor.title = messages.copySectionLink;
+      }, 1400);
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {}
+    };
+    heading.prepend(anchor);
+  }
   const toc = all(".toc a");
   if (innerWidth < 850 && $(".toc details")) $(".toc details").open = false;
   const proseTop = () => prose.getBoundingClientRect().top + scrollY;
@@ -1000,8 +1157,31 @@ addEventListener("scroll", () => ($(".top").hidden = scrollY < 530), {
     updateState();
   }
 
-  addEventListener("resize", () => {
-    requestAnimationFrame(() => updaters.forEach((fn) => fn()));
+  const refresh = () => requestAnimationFrame(() => updaters.forEach((fn) => fn()));
+  addEventListener("resize", refresh);
+  document.addEventListener("keystack:wide", () => {
+    refresh();
+    setTimeout(refresh, 320);
   });
-  setTimeout(() => updaters.forEach((fn) => fn()), 150);
+  if (typeof ResizeObserver !== "undefined" && prose) {
+    new ResizeObserver(refresh).observe(prose);
+  }
+  setTimeout(refresh, 150);
+})();
+(() => {
+  if (navigator.connection?.saveData) return;
+  const preloaded = new Set();
+  const preload = (target) => {
+    const card = target instanceof Element ? target.closest("[data-banner-preload]") : null;
+    const url = card?.getAttribute("data-banner-preload");
+    if (!url || preloaded.has(url)) return;
+    preloaded.add(url);
+    const link = document.createElement("link");
+    link.rel = "preload";
+    link.as = "image";
+    link.href = url;
+    document.head.appendChild(link);
+  };
+  document.addEventListener("pointerenter", (e) => preload(e.target), true);
+  document.addEventListener("focusin", (e) => preload(e.target));
 })();

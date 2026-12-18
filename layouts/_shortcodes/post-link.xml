@@ -1,0 +1,10 @@
+{{- $raw := .Get "path" | default (.Get 0) -}}
+{{- $target := .Site.GetPage $raw -}}
+{{- if not $target -}}
+  {{- $target = .Site.GetPage (strings.TrimPrefix "/" $raw) -}}
+{{- end -}}
+{{- if not $target -}}
+  {{- errorf "post-link shortcode: page not found: %s" $raw -}}
+{{- end -}}
+{{- $desc := .Get "desc" | default $target.Description | default ($target.Summary | plainify | htmlUnescape | truncate 120) -}}
+<p><a href="{{ $target.Permalink }}"><strong>{{ $target.Title }}</strong></a>{{- with $desc }} — {{ . }}{{ end }}</p>

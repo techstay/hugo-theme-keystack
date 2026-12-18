@@ -6,6 +6,7 @@ home = ["HTML", "RSS", "JSON"]
 mainSections = ["posts"]
 toc = true
 autospace = true
+wide_reading = true
 show_update_time = false
 share = []
 
