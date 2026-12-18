@@ -902,3 +902,106 @@ addEventListener("scroll", () => ($(".top").hidden = scrollY < 530), {
     }
   });
 })();
+(() => {
+  const tables = all(".prose table").filter((t) => !t.closest(".ks-table-card"));
+  if (!tables.length) return;
+
+  const lang = (root.lang || "").toLowerCase();
+  const labels = lang.startsWith("zh")
+    ? {
+        hint: "↔ 横向滚动查看完整表格",
+        expand: "⤢ 放大查看",
+        title: "表格放大视图（按 Esc 关闭）",
+        close: "关闭",
+      }
+    : lang.startsWith("ja")
+      ? {
+          hint: "↔ 横スクロールで全体を表示",
+          expand: "⤢ 拡大表示",
+          title: "テーブル拡大ビュー（Esc で閉じる）",
+          close: "閉じる",
+        }
+      : {
+          hint: "↔ Scroll horizontally to view full table",
+          expand: "⤢ Expand",
+          title: "Expanded table view (Esc to close)",
+          close: "Close",
+        };
+
+  const modal = document.createElement("div");
+  modal.className = "ks-table-modal";
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.innerHTML =
+    '<div class="ks-table-modal-panel">' +
+    '<div class="ks-table-modal-head">' +
+    `<span>${labels.title}</span>` +
+    `<button type="button" class="ks-table-modal-close">${labels.close}</button>` +
+    "</div>" +
+    '<div class="ks-table-modal-body prose"></div>' +
+    "</div>";
+  document.body.appendChild(modal);
+  const modalBody = $(".ks-table-modal-body", modal);
+  const closeBtn = $(".ks-table-modal-close", modal);
+
+  function closeModal() {
+    modal.classList.remove("is-open");
+    document.body.classList.remove("ks-table-modal-open");
+    modalBody.replaceChildren();
+  }
+  closeBtn.addEventListener("click", closeModal);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modal.classList.contains("is-open")) closeModal();
+  });
+
+  const updaters = [];
+  for (const table of tables) {
+    const card = document.createElement("div");
+    card.className = "ks-table-card";
+
+    const bar = document.createElement("div");
+    bar.className = "ks-table-bar";
+    bar.innerHTML =
+      `<span class="ks-table-hint">${labels.hint}</span>` +
+      `<button type="button" class="ks-table-expand">${labels.expand}</button>`;
+
+    const viewport = document.createElement("div");
+    viewport.className = "ks-table-viewport";
+
+    const scroller = document.createElement("div");
+    scroller.className = "ks-table-scroll";
+
+    table.parentNode.insertBefore(card, table);
+    scroller.appendChild(table);
+    viewport.appendChild(scroller);
+    card.appendChild(bar);
+    card.appendChild(viewport);
+
+    $(".ks-table-expand", bar).addEventListener("click", () => {
+      modalBody.replaceChildren(table.cloneNode(true));
+      modal.classList.add("is-open");
+      document.body.classList.add("ks-table-modal-open");
+    });
+
+    function updateState() {
+      const overflow = scroller.scrollWidth > scroller.clientWidth + 2;
+      card.classList.toggle("is-overflowing", overflow);
+      card.classList.toggle("has-scroll-left", overflow && scroller.scrollLeft > 4);
+      card.classList.toggle(
+        "has-scroll-right",
+        overflow && scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 4,
+      );
+    }
+    scroller.addEventListener("scroll", updateState, { passive: true });
+    updaters.push(updateState);
+    updateState();
+  }
+
+  addEventListener("resize", () => {
+    requestAnimationFrame(() => updaters.forEach((fn) => fn()));
+  });
+  setTimeout(() => updaters.forEach((fn) => fn()), 150);
+})();
