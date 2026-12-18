@@ -1976,7 +1976,8 @@ html.code-lock {
   position: sticky;
   top: 110px;
   max-height: calc(100vh - 135px);
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 20px;
 }
 .toc ul {
@@ -1987,6 +1988,15 @@ html.code-lock {
 .toc li {
   margin: 8px 0;
 }
+.toc a {
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.45;
+  transition:
+    color 0.15s ease,
+    padding-left 0.15s ease;
+}
 .toc ul ul {
   padding-left: 14px;
   border-left: 1px solid var(--line);
@@ -1995,7 +2005,7 @@ html.code-lock {
 .toc .current {
   color: var(--accent);
   font-weight: bold;
-  transform: translateX(4px);
+  padding-left: 4px;
 }
 .neighbors {
   display: flex;
