@@ -1,4 +1,5 @@
 {{ define "main" }}
+{{- partialCached "search-manifest.html" . .Site.BaseURL -}}
 {{ if eq .Paginator.PageNumber 1 }}
 {{/* Also support sites that only configure Hugo's default HTML and RSS outputs. */}}
 {{ if not (.OutputFormats.Get "json") }}

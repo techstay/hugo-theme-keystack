@@ -1,37 +1,47 @@
-{{ $title := cond .IsHome .Site.Title (printf "%s · %s" .Title .Site.Title) }}
 {{ $canonical := .Permalink }}
-{{ $page := 1 }}
+{{ $pager := false }}
 {{ if or .IsHome (eq .Kind "term") (and .IsSection (ne .Section "archives")) }}
   {{ $items := .RegularPagesRecursive }}
   {{ if .IsHome }}{{ $items = where .Site.RegularPages "Section" "in" .Site.Params.mainSections }}{{ end }}
-  {{ $pager := .Paginate $items.ByDate.Reverse }}
-  {{ $page = $pager.PageNumber }}
-  {{ if gt $page 1 }}
+  {{ $pager = .Paginate $items.ByDate.Reverse }}
+  {{ if gt $pager.PageNumber 1 }}
     {{ $canonical = $pager.URL | absURL }}
-    {{ $title = printf "%s · %s" $title (i18n "pageNumber" $page) }}
   {{ end }}
 {{ end }}
+{{ $seo := partial "seo.html" (dict "page" . "pager" $pager) }}
 <!doctype html>
-<html lang="{{ .Language.Locale }}">
+<html lang="{{ .Language.Locale }}"{{ if ne .Site.Params.autospace false }} data-autospace="true"{{ end }}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ $title }}</title>
-<meta name="description" content="{{ .Description | default (.Summary | plainify | truncate 145) | default .Site.Params.description }}">
+<title>{{ $seo.title }}</title>
+<meta name="description" content="{{ $seo.description }}">
 <link rel="canonical" href="{{ $canonical }}">
-{{ if eq $page 1 }}{{ range .AllTranslations }}<link rel="alternate" hreflang="{{ .Language.Locale }}" href="{{ .Permalink }}">{{ end }}{{ end }}
+{{ if or (not $pager) (eq $pager.PageNumber 1) }}{{ range .AllTranslations }}<link rel="alternate" hreflang="{{ .Language.Locale }}" href="{{ .Permalink }}">{{ end }}{{ end }}
 {{ with .Site.Home.OutputFormats.Get "rss" }}<link rel="alternate" type="application/rss+xml" href="{{ .Permalink }}">{{ end }}
 {{ with .Site.Params.favicon }}<link rel="icon" href="{{ . | partial "asset-url.html" }}">{{ end }}
-<meta property="og:title" content="{{ $title }}">
+<meta property="og:title" content="{{ $seo.title }}">
+<meta property="og:description" content="{{ $seo.description }}">
 <meta property="og:url" content="{{ $canonical }}">
 {{ with .Params.banner | default .Params.cover | default .Site.Params.banner }}<meta property="og:image" content="{{ partial "asset-url.html" . | absURL }}">{{ end }}
 <script>try{var r=document.documentElement;r.dataset.mode=localStorage.getItem("keystack")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var v=localStorage.getItem("desk-view");if(v)r.dataset.view=v}catch{}</script>
 {{ $colors := "" }}
 {{ if and .IsPage (ne .Layout "profile") }}
   {{ $banner := .Params.banner | default .Params.cover | default .Site.Params.banner }}
-  {{ if and $banner (not (or (hasPrefix $banner "//") (urls.Parse $banner).IsAbs)) }}
-    {{ $path := (urls.Parse (partial "asset-url.html" $banner)).Path }}
-    {{ with resources.Get (strings.TrimPrefix (relURL "") $path) }}
+  {{ if $banner }}
+    {{ $img := "" }}
+    {{ if or (hasPrefix $banner "//") (urls.Parse $banner).IsAbs }}
+      {{ $remoteUrl := $banner }}
+      {{ if hasPrefix $remoteUrl "//" }}{{ $remoteUrl = printf "https:%s" $remoteUrl }}{{ end }}
+      {{ $sampleUrl := partial "thumb-url.html" (dict "url" $remoteUrl "width" 144 "quality" 60) }}
+      {{ with try (resources.GetRemote $sampleUrl) }}
+        {{ if not .Err }}{{ $img = .Value }}{{ end }}
+      {{ end }}
+    {{ else }}
+      {{ $path := (urls.Parse (partial "asset-url.html" $banner)).Path }}
+      {{ with resources.Get (strings.TrimPrefix (relURL "") $path) }}{{ $img = . }}{{ end }}
+    {{ end }}
+    {{ with $img }}
       {{ if and (eq .ResourceType "image") (ne .MediaType.SubType "svg") }}
         {{ $sample := (.Resize "144x").Filter (images.Saturation 120) }}
         {{ $colors = delimit $sample.Colors " " }}
@@ -42,7 +52,8 @@
 {{ with resources.Get "lighting.js" | minify }}<script data-colors="{{ $colors }}">{{ .Content | safeJS }}</script>{{ end }}
 {{ with resources.Get "desk.css" | minify | fingerprint }}<link rel="stylesheet" href="{{ .RelPermalink }}">{{ end }}
 {{ with resources.Get "desk.js" | js.Build (dict "minify" true) | fingerprint }}<script defer src="{{ .RelPermalink }}"></script>{{ end }}
-{{ if hugo.IsProduction }}
+{{ partial "adsense.html" . }}
+{{ if partial "production.html" . }}
 {{ with .Site.Params.google_analytics }}
 <script async src="https://www.googletagmanager.com/gtag/js?id={{ . }}"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config",{{ . }})</script>
@@ -61,14 +72,17 @@
 {{ $routes := dict }}
 {{ $automatic := slice }}
 {{ range slice "posts" "archives" "categories" "tags" "about" }}
+  {{ $key := . }}
   {{ $target := . }}
   {{ if and (eq . "posts") $.Site.Params.mainSections }}{{ $target = index $.Site.Params.mainSections 0 }}{{ end }}
   {{ $path := "" }}
   {{ with $.Site.GetPage $target }}
     {{ $path = .RelPermalink }}
-    {{ $automatic = $automatic | append (dict "url" $path "name" .Title "resolved" true) }}
+    {{ $label := $key }}
+    {{ if .File }}{{ $label = .Title }}{{ end }}
+    {{ $automatic = $automatic | append (dict "url" $path "name" $label "resolved" true) }}
   {{ end }}
-  {{ $routes = merge $routes (dict . $path) }}
+  {{ $routes = merge $routes (dict $key $path) }}
 {{ end }}
 <body data-messages="{{ partialCached "messages.html" . .Language.Lang }}" data-root="{{ .Site.Home.RelPermalink }}" data-routes="{{ $routes | jsonify }}">
 <header class="mast">
@@ -86,7 +100,19 @@
 <div class="utilities">
 <button class="key search" data-action="search" aria-label="{{ i18n "search" }}">{{ partial "icon.html" "search" }}<kbd>Ctrl K</kbd></button>
 <button class="key mode" data-action="theme" aria-label="{{ i18n "toggleTheme" }}">{{ partial "icon.html" "moon" }}{{ partial "icon.html" "sun" }}</button>
-{{ with .Translations }}{{ range . }}<a class="key lang" hreflang="{{ .Language.Locale }}" href="{{ .RelPermalink }}">{{ $code := index (split .Language.Locale "-") 0 }}{{ i18n (printf "language%s" (title $code)) | default (upper $code) }}</a>{{ end }}{{ else }}<span class="key lang" aria-hidden="true"></span>{{ end }}
+{{ with .Translations }}
+{{ $curCode := index (split $.Language.Locale "-") 0 }}
+{{ $curLabel := i18n (printf "language%s" (title $curCode)) | default (upper $curCode) }}
+<div class="lang-switch lang" style="--count:{{ len . }}">
+<button type="button" class="key lang-trigger" aria-haspopup="true" aria-expanded="false" aria-label="{{ $.Language.Label | default $curLabel }}">{{ $curLabel }}</button>
+<div class="lang-tray" role="menu">
+{{ range $i, $t := . }}
+{{ $code := index (split $t.Language.Locale "-") 0 }}
+<a class="key lang-option" role="menuitem" style="--i:{{ $i }}" hreflang="{{ $t.Language.Locale }}" href="{{ $t.RelPermalink }}">{{ i18n (printf "language%s" (title $code)) | default (upper $code) }}</a>
+{{ end }}
+</div>
+</div>
+{{ else }}<span class="key lang" aria-hidden="true"></span>{{ end }}
 <button class="key menu" data-action="menu" aria-expanded="false" aria-controls="nav" aria-label="{{ i18n "menu" }}">{{ partial "icon.html" "menu" }}</button>
 </div></div>
 </header>

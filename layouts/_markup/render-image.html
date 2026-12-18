@@ -1,0 +1,2 @@
+{{- $dest := .Destination | partial "asset-url.html" -}}
+<img src="{{ $dest | safeURL }}" alt="{{ .PlainText }}"{{ with .Title }} title="{{ . }}"{{ end }} loading="lazy">

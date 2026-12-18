@@ -1,16 +1,16 @@
-{{- .Page.Scratch.Add "ks_tabs_id" 1 -}}
-{{- $id := .Page.Scratch.Get "ks_tabs_id" -}}
+{{- $id := add (.Page.Store.Get "ks_tabs_id" | default 0) 1 -}}
+{{- .Page.Store.Set "ks_tabs_id" $id -}}
 {{- $inner := .Inner -}}
-{{- $tabs := .Scratch.Get "tabs" -}}
+{{- $tabs := .Store.Get "tabs" | default slice -}}
 <div class="ks-tabs" data-tabs="{{ $id }}">
   <div class="ks-tab-bar" role="tablist">
     {{- range $i, $t := $tabs }}
-    <button type="button" class="key ks-tab-btn" role="tab" aria-selected="{{ if eq $i 0 }}true{{ else }}false{{ end }}" data-tab-index="{{ $i }}">{{ $t.title }}</button>
+    <button type="button" class="key ks-tab-btn" role="tab" id="ks-tab-{{ $id }}-{{ $i }}" aria-controls="ks-panel-{{ $id }}-{{ $i }}" aria-selected="{{ if eq $i 0 }}true{{ else }}false{{ end }}" tabindex="{{ if eq $i 0 }}0{{ else }}-1{{ end }}" data-tab-index="{{ $i }}">{{ $t.title }}</button>
     {{- end }}
   </div>
   <div class="ks-tab-panels">
     {{- range $i, $t := $tabs }}
-    <div class="ks-tab-panel" role="tabpanel"{{ if gt $i 0 }} hidden{{ end }}>{{ $t.body }}</div>
+    <div class="ks-tab-panel" role="tabpanel" id="ks-panel-{{ $id }}-{{ $i }}" aria-labelledby="ks-tab-{{ $id }}-{{ $i }}"{{ if gt $i 0 }} hidden{{ end }}>{{ $t.body }}</div>
     {{- end }}
   </div>
 </div>

@@ -16,7 +16,7 @@
 </section>
 {{ end }}
 {{ range $posts.GroupByDate "2006" }}<h2 class="year">{{ if eq .Key "0001" }}{{ i18n "undated" }}{{ else }}{{ .Key }}{{ end }}</h2>
-<div class="timeline">{{ range .Pages }}<a class="record" {{ if not .Date.IsZero }}data-date="{{ .Date.Format "2006-01-02" }}"{{ end }} href="{{ .RelPermalink }}"><time>{{ if not .Date.IsZero }}{{ .Date.Format "01.02" }}{{ end }}</time><strong>{{ .Title }}</strong>{{ partial "icon.html" "arrow" }}</a>{{ end }}</div>
+<div class="timeline">{{ range .Pages }}<a class="record" {{ if not .Date.IsZero }}data-date="{{ .Date.Format "2006-01-02" }}"{{ end }} href="{{ .RelPermalink }}"><time{{ if not .Date.IsZero }} datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}"{{ end }}>{{ if not .Date.IsZero }}{{ .Date.Format "01.02" }}{{ end }}</time><strong>{{ .Title }}</strong>{{ partial "icon.html" "arrow" }}</a>{{ end }}</div>
 {{ end }}</section>
 {{ with resources.Get "archive.js" | js.Build (dict "minify" true) | fingerprint }}<script defer src="{{ .RelPermalink }}"></script>{{ end }}
 {{ end }}

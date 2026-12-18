@@ -1,4 +1,13 @@
-{{ $cfg := .Site.Params }}
+{{- $cfg := .Site.Params -}}
+{{- $ccDeed := "" -}}
+{{- $locale := lower .Language.Locale -}}
+{{- if or (hasPrefix $locale "zh-tw") (hasPrefix $locale "zh-hk") (hasPrefix $locale "zh-hant") -}}
+  {{- $ccDeed = "deed.zh-hant" -}}
+{{- else if hasPrefix $locale "zh" -}}
+  {{- $ccDeed = "deed.zh-hans" -}}
+{{- else if hasPrefix $locale "ja" -}}
+  {{- $ccDeed = "deed.ja" -}}
+{{- end -}}
 {{ if and $cfg.article_copyright.enable (ne .Params.copyright false) }}
   {{ $fields := $cfg.article_copyright.content }}
   {{ $license := $fields.license_type | default $cfg.article_copyright.license_type | default "by" }}
@@ -8,14 +17,14 @@
     {{ if $fields.link }} · <a href="{{ .Permalink }}">{{ i18n "permalink" }}</a>{{ end }}
     {{ if and $fields.date (not .Date.IsZero) }} · {{ .Date.Format "2006-01-02" }}{{ end }}
     {{ if and $fields.updated (not .Lastmod.IsZero) }} · {{ .Lastmod.Format "2006-01-02" }}{{ end }}
-    {{ if ne $fields.license false }} · <a rel="license" href="https://creativecommons.org/licenses/{{ $license }}/4.0/">CC {{ $license | upper }} 4.0</a>{{ end }}
+    {{ if ne $fields.license false }} · <a rel="license noopener noreferrer" target="_blank" href="https://creativecommons.org/licenses/{{ $license }}/4.0/{{ $ccDeed }}">CC {{ $license | upper }} 4.0</a>{{ end }}
   </div>
 {{ end }}
 {{ if $cfg.share }}
 <div class="tools sharing">
   {{ if in $cfg.share "copy" }}<button class="key" data-action="copylink">{{ i18n "copyLink" }}</button>{{ end }}
-  {{ if in $cfg.share "twitter" }}<a class="key" href="https://twitter.com/intent/tweet?url={{ .Permalink }}&text={{ .Title }}">X</a>{{ end }}
-  {{ if in $cfg.share "weibo" }}<a class="key" href="https://service.weibo.com/share/share.php?url={{ .Permalink }}&title={{ .Title }}">{{ i18n "weibo" }}</a>{{ end }}
+  {{ if in $cfg.share "twitter" }}{{ $xURL := printf "https://twitter.com/intent/tweet?url=%s&text=%s" (urlquery .Permalink) (urlquery .Title) }}<a class="key" target="_blank" rel="noopener noreferrer" href="{{ $xURL }}">X</a>{{ end }}
+  {{ if in $cfg.share "weibo" }}{{ $wbURL := printf "https://service.weibo.com/share/share.php?url=%s&title=%s" (urlquery .Permalink) (urlquery .Title) }}<a class="key" target="_blank" rel="noopener noreferrer" href="{{ $wbURL }}">{{ i18n "weibo" }}</a>{{ end }}
 </div>
 {{ end }}
 {{ if $cfg.sponsor.enable }}

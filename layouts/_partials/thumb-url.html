@@ -1,0 +1,38 @@
+{{- /*
+  Derive a lightweight thumbnail URL for CDNs that support on-the-fly resizing,
+  so sites can use a single external image URL for both cards and full banners.
+*/ -}}
+{{- $url := .url | default "" -}}
+{{- $width := .width | default 720 -}}
+{{- $quality := .quality | default 75 -}}
+{{- $out := $url -}}
+
+{{- if and $url (not (strings.HasPrefix $url "rgb")) -}}
+  {{- if strings.Contains $out "unsplash.com" -}}
+    {{- if findRE `([?&])w=\d+` $out -}}
+      {{- $out = replaceRE `([?&])w=\d+` (printf "${1}w=%d" $width) $out -}}
+    {{- else if strings.Contains $out "?" -}}
+      {{- $out = printf "%s&w=%d" $out $width -}}
+    {{- else -}}
+      {{- $out = printf "%s?w=%d" $out $width -}}
+    {{- end -}}
+    {{- if findRE `([?&])q=\d+` $out -}}
+      {{- $out = replaceRE `([?&])q=\d+` (printf "${1}q=%d" $quality) $out -}}
+    {{- else -}}
+      {{- $out = printf "%s&q=%d" $out $quality -}}
+    {{- end -}}
+    {{- if not (findRE `([?&])auto=` $out) -}}
+      {{- $out = printf "%s&auto=format" $out -}}
+    {{- end -}}
+    {{- if not (findRE `([?&])fit=` $out) -}}
+      {{- $out = printf "%s&fit=crop" $out -}}
+    {{- end -}}
+  {{- else if strings.Contains $out "image.tmdb.org/t/p/" -}}
+    {{- $out = replaceRE `/t/p/(original|w1280)/` "/t/p/w780/" $out -}}
+  {{- else if strings.Contains $out "assets.nintendo.com/image/upload/" -}}
+    {{- $out = replaceRE `w_\d+` (printf "w_%d" $width) $out -}}
+    {{- $out = replaceRE `dpr_2\.0` "dpr_1.0" $out -}}
+  {{- end -}}
+{{- end -}}
+
+{{- return $out -}}

@@ -1,0 +1,4 @@
+{{- $id := .Get 0 | default (.Get "bvid") | default (.Get "id") -}}
+{{- $page := .Get 1 | default (.Get "p") | default "1" -}}
+{{- $href := printf "https://www.bilibili.com/video/%s/?p=%s" (urlquery $id) (urlquery $page) -}}
+<p><a href="{{ $href }}">{{ i18n "video" $id }}</a></p>

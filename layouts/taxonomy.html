@@ -6,7 +6,7 @@
 <h1 class="section-title">{{ if or .File (eq $label .Type) }}{{ .Title }}{{ else }}{{ $label }}{{ end }}</h1>
 {{ if eq .Type "categories" }}
 <div class="tiles">{{ range .Pages.ByTitle }}
-<a class="fixed-hit" href="{{ .RelPermalink }}"><div class="tile panel">{{ with .Params.cover }}<img src="{{ . | partial "asset-url.html" }}" alt="">{{ end }}
+<a class="fixed-hit" href="{{ .RelPermalink }}"><div class="tile panel">{{ with .Params.cover }}<img src="{{ partial "thumb-url.html" (dict "url" (. | partial "asset-url.html") "width" 720) }}" alt="">{{ end }}
 <div><h2>{{ .Title }} <sup>{{ len .Pages }}</sup></h2><p>{{ .Description }}</p></div><span class="key">{{ partial "icon.html" "arrow" }}</span></div></a>
 {{ end }}</div>
 {{ else }}

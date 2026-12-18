@@ -1,0 +1,46 @@
+{{- $p := .page -}}
+{{- $site := $p.Site -}}
+{{- $label := $p.Title -}}
+{{- $desc := $p.Description -}}
+{{- $key := "" -}}
+{{- $subject := $p.Title -}}
+{{- if $p.IsHome -}}
+  {{- $label = $site.Params.subtitle.text | default "" -}}
+  {{- $desc = $desc | default $site.Params.description -}}
+{{- else if eq $p.Kind "taxonomy" -}}
+  {{- if eq $p.Type "tags" }}{{ $key = "seoTags" }}{{ end -}}
+  {{- if eq $p.Type "categories" }}{{ $key = "seoCategories" }}{{ end -}}
+{{- else if eq $p.Kind "term" -}}
+  {{- if eq $p.Type "tags" -}}
+    {{- $key = "seoTag" -}}
+    {{- with index (hugo.Data.tagGuides | default dict) $p.Data.Term -}}
+      {{- $subject = .name | default $subject -}}
+      {{- $desc = $desc | default (index . $p.Language.Lang) -}}
+    {{- end -}}
+  {{- else if eq $p.Type "categories" -}}
+    {{- $key = "seoCategory" -}}
+  {{- end -}}
+{{- else if $p.IsSection -}}
+  {{- if eq $p.Section "archives" }}{{ $key = "seoArchives" }}{{ end -}}
+  {{- if in $site.Params.mainSections $p.Section }}{{ $key = "seoPosts" }}{{ end -}}
+{{- end -}}
+
+{{- with $key -}}
+  {{- $label = i18n (printf "%sTitle" .) $subject | default $label -}}
+  {{- if not $desc }}{{ $desc = i18n (printf "%sDescription" .) $subject }}{{ end -}}
+{{- end -}}
+{{- if not $desc -}}
+  {{- $desc = $p.Summary | plainify | htmlUnescape | truncate 145 | default $site.Params.description | default "" -}}
+{{- end -}}
+{{- $label = $p.Params.seoTitle | default $label -}}
+{{- $title := $site.Title -}}
+{{- if and $label (ne $label $site.Title) -}}
+  {{- $parts := cond $p.IsHome (slice $site.Title $label) (slice $label $site.Title) -}}
+  {{- $title = delimit $parts " · " | string -}}
+{{- end -}}
+{{- if and .pager (gt .pager.PageNumber 1) -}}
+  {{- $number := i18n "pageNumber" .pager.PageNumber -}}
+  {{- $title = printf "%s · %s" $title $number -}}
+  {{- if $desc }}{{ $desc = printf "%s · %s" $number $desc }}{{ end -}}
+{{- end -}}
+{{- return (dict "title" $title "description" $desc) -}}

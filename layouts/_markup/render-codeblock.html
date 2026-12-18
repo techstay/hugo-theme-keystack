@@ -1,0 +1,8 @@
+{{- $lang := lower .Type -}}
+{{- if in (slice "mermaid" "echarts" "chartjs" "markmap") $lang -}}
+  {{- .Page.Store.Set (printf "has%s" (title $lang)) true -}}
+<pre><code class="language-{{ $lang }}" data-lang="{{ $lang }}">{{ .Inner }}</code></pre>
+{{- else -}}
+  {{- $opts := merge (dict "noClasses" false) .Options -}}
+  {{- (transform.HighlightCodeBlock . $opts).Wrapped -}}
+{{- end -}}

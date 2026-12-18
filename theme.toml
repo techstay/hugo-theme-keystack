@@ -1,5 +1,5 @@
 name = "KeyStack"
-description = "A bilingual mechanical desktop for technical writing"
+description = "A multilingual mechanical desktop for technical writing"
 license = "MIT"
 min_version = "0.171.0"
 homepage = "https://github.com/techstay/hugo-theme-keystack"

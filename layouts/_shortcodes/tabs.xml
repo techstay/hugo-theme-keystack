@@ -1,0 +1,8 @@
+{{- $inner := .Inner -}}
+{{- $tabs := .Store.Get "tabs" | default slice -}}
+<div>
+  {{- range $tabs }}
+  <p><strong>{{ .title }}</strong></p>
+  {{ .body }}
+  {{- end }}
+</div>

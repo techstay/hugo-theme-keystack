@@ -1,0 +1,9 @@
+{{- with .Site.Params.adsense }}
+  {{- if and .enable .client (partial "production.html" $) }}
+    {{- if findRE "^ca-pub-[0-9]{16}$" .client }}
+      <script async crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ .client }}"></script>
+    {{- else }}
+      {{- warnf "Invalid adsense.client, expected ca-pub- followed by 16 digits" }}
+    {{- end }}
+  {{- end }}
+{{- end }}

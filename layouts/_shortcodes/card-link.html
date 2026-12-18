@@ -1,7 +1,8 @@
 {{- $title := .Get "title" | default (.Get 0) -}}
 {{- $url := .Get "url" | default (.Get 1) -}}
 {{- $desc := .Get "desc" | default (.Get 2) -}}
-<a class="ks-link-card" href="{{ $url }}"{{ if hasPrefix $url "http" }} target="_blank" rel="noopener noreferrer"{{ end }}>
+{{- $external := or (hasPrefix $url "http://") (hasPrefix $url "https://") (hasPrefix $url "//") -}}
+<a class="ks-link-card" href="{{ $url }}"{{ if $external }} target="_blank" rel="noopener noreferrer"{{ end }}>
   <span class="ks-link-copy">
     <strong>{{ $title }}</strong>
     {{- with $desc }}<small>{{ . }}</small>{{ end }}

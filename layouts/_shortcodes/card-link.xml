@@ -1,0 +1,4 @@
+{{- $title := .Get "title" | default (.Get 0) -}}
+{{- $url := .Get "url" | default (.Get 1) -}}
+{{- $desc := .Get "desc" | default (.Get 2) -}}
+<p><a href="{{ $url }}"><strong>{{ $title }}</strong></a>{{- with $desc }} — {{ . }}{{ end }}</p>

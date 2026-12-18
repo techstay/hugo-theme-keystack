@@ -1,0 +1,1 @@
+{{- return (and hugo.IsProduction (not hugo.IsServer) (not (in (slice "preview" "development") (getenv "HUGO_DEPLOY_ENV")))) -}}

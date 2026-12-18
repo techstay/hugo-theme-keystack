@@ -15,9 +15,9 @@
 <div class="cards">
 {{ range $pager.Pages }}
 <article class="plate tilt">
-<a class="cover" href="{{ .RelPermalink }}" tabindex="-1" aria-hidden="true">{{ with .Params.cover | default .Site.Params.banner }}<img src="{{ . | partial "asset-url.html" }}" loading="lazy" alt="">{{ end }}</a>
+<a class="cover" href="{{ .RelPermalink }}" tabindex="-1" aria-hidden="true">{{ with .Params.cover | default .Site.Params.banner }}<img src="{{ partial "thumb-url.html" (dict "url" (. | partial "asset-url.html") "width" 720) }}" loading="lazy" alt="">{{ end }}</a>
 <div class="copy">
-<div class="stamp">{{ range first 1 (.GetTerms "categories") }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }} {{ if not .Date.IsZero }}<time>{{ .Date.Format "2006.01.02" }}</time>{{ end }} <span>{{ partial "icon.html" "clock" }}{{ i18n "minutes" .ReadingTime }}</span></div>
+<div class="stamp">{{ range first 1 (.GetTerms "categories") }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }} {{ if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "2006.01.02" }}</time>{{ end }} <span>{{ partial "icon.html" "clock" }}{{ i18n "minutes" .ReadingTime }}</span></div>
 <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
 <p>{{ .Description | default (.Summary | plainify | htmlUnescape | truncate 160) }}</p>
 <div class="chips">{{ range first 3 (.GetTerms "tags") }}<a href="{{ .RelPermalink }}">#{{ .Title }}</a>{{ end }}<a class="key forward" href="{{ .RelPermalink }}" aria-label="{{ .Title }}">{{ partial "icon.html" "arrow" }}</a></div>

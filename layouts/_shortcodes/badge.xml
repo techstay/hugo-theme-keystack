@@ -1,0 +1,2 @@
+{{- $text := .Get 0 | default (.Get "text") -}}
+<span>[{{ $text }}]</span>

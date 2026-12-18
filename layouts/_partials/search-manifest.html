@@ -1,0 +1,12 @@
+{{- $indexes := slice -}}
+{{- range hugo.Sites -}}
+  {{- $config := .Params.algolia_search -}}
+  {{- if and $config.enable $config.appid $config.apikey $config.indexname -}}
+    {{- $lang := lower (index (split .Language.Locale "-") 0) -}}
+    {{- $dir := strings.TrimPrefix .BaseURL .Home.Permalink -}}
+    {{- $file := path.Join $dir "index.json" -}}
+    {{- $indexes = $indexes | append (dict "name" $config.indexname "language" $lang "file" $file) -}}
+  {{- end -}}
+{{- end -}}
+{{- $manifest := resources.FromString "search-manifest.json" (dict "indexes" $indexes | jsonify | string) -}}
+{{- $publish := $manifest.RelPermalink -}}

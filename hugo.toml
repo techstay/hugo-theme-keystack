@@ -5,8 +5,13 @@ home = ["HTML", "RSS", "JSON"]
 [params]
 mainSections = ["posts"]
 toc = true
+autospace = true
 show_update_time = false
 share = []
+
+[params.adsense]
+enable = false
+client = ""
 
 [params.keyboard]
 enable = true
@@ -112,6 +117,9 @@ target = "i18n/en-US.toml"
 [[module.mounts]]
 source = "i18n/en.toml"
 target = "i18n/en-GB.toml"
+[[module.mounts]]
+source = "i18n/ja.toml"
+target = "i18n/ja-JP.toml"
 [[module.mounts]]
 source = "assets"
 target = "assets"

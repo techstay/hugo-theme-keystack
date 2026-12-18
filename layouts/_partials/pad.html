@@ -1,12 +1,10 @@
 {{ if ne .Site.Params.keyboard.enable false }}
 <figure class="machine">
 <div class="stage">
-{{ $base := resources.Get "pad-base.webp" | fingerprint }}
-{{ $glow := resources.Get "pad-glow.webp" | fingerprint }}
-{{ if and $base $glow }}
+{{ with resources.Get "pad-base.webp" | fingerprint }}
 <div class="pad-preview" aria-hidden="true">
-  <img src="{{ $base.RelPermalink }}" width="401" height="350" alt="" fetchpriority="high">
-  <span style="{{ printf "--glow:url('%s')" $glow.RelPermalink | safeCSS }}"></span>
+  <img src="{{ .RelPermalink }}" width="200" height="175" alt="" fetchpriority="high">
+  <span></span>
 </div>
 {{ end }}
 <div class="fallback">
@@ -21,5 +19,6 @@
 <button class="key color-reset" title="{{ i18n "restoreIris" }}" aria-label="{{ i18n "restoreIris" }}"><i></i></button>
 <button class="key reset" aria-label="{{ i18n "reset" }}">↺</button></figcaption>
 </figure>
-{{ with resources.Get "pad.js" | js.Build (dict "minify" true) | fingerprint }}<script defer onerror="document.querySelector('.machine').classList.add('fallback-mode')" src="{{ .RelPermalink }}"></script>{{ end }}
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+{{ with resources.Get "pad.js" | js.Build (dict "minify" true "format" "esm" "externals" (slice "three" "three/addons/*")) | fingerprint }}<script type="module" onerror="document.querySelector('.machine').classList.add('fallback-mode')" src="{{ .RelPermalink }}"></script>{{ end }}
 {{ end }}

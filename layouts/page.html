@@ -4,11 +4,11 @@
 <div class="intro">
 <div class="identity">{{ with .Site.Params.avatar }}<img src="{{ . | partial "asset-url.html" }}" alt="">{{ end }}<div><h1>{{ .Params.greeting }}</h1><strong>{{ .Params.role }}</strong></div></div>
 {{ .Content }}
-<div class="tools">{{ range .Site.Params.social }}<a class="key" href="{{ .url }}">{{ .title }} ↗</a>{{ end }}{{ with .Site.Params.journal_url }}<a class="key" href="{{ . }}">{{ $.Params.journal }} ↗</a>{{ end }}</div>
+<div class="tools">{{ range .Site.Params.social }}<a class="key" href="{{ .url }}"{{ if or (hasPrefix .url "http://") (hasPrefix .url "https://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ .title }} ↗</a>{{ end }}{{ with .Site.Params.journal_url }}<a class="key" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ $.Params.journal }} ↗</a>{{ end }}</div>
 </div>{{ partial "pad.html" . }}</section>
 <h2 class="section-title">{{ .Params.picks_title }}</h2>
 {{ range first 3 (where .Site.RegularPages "Section" "in" .Site.Params.mainSections).ByDate.Reverse }}
-<a class="record" href="{{ .RelPermalink }}">{{ if not .Date.IsZero }}<time>{{ .Date.Format "2006.01" }}</time>{{ end }}<strong>{{ .Title }}</strong>{{ partial "icon.html" "arrow" }}</a>
+<a class="record" href="{{ .RelPermalink }}">{{ if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "2006.01" }}</time>{{ end }}<strong>{{ .Title }}</strong>{{ partial "icon.html" "arrow" }}</a>
 {{ end }}
 {{ else }}
 <div id="progress"></div>
@@ -22,7 +22,7 @@
     {{/* Let long product names wrap at camel-case boundaries. */}}
     <h1>{{ .Title | htmlEscape | replaceRE "([a-z])([A-Z])" "$1<wbr>$2" | safeHTML }}</h1>
     <div class="stamp">
-      {{ if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006.01.02" }}</time>{{ end }}
+      {{ if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "2006.01.02" }}</time>{{ end }}
       {{ if and .Site.Params.show_update_time (gt .Lastmod .Date) }}<span>{{ i18n "updated" (.Lastmod.Format "2006.01.02") }}</span>{{ end }}
       <span>{{ partial "icon.html" "clock" }}{{ i18n "minutes" .ReadingTime }}</span>
     </div>

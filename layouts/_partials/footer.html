@@ -6,14 +6,11 @@
   {{ $stats := partialCached "stats.html" . .Site.Language.Lang }}
   <small>{{ i18n "postCount" (dict "Count" $stats.count "Value" $stats.count) }} · {{ i18n "wordCount" $stats.words }}</small>
 {{ end }}
-{{ if $footer.vercount }}
+{{ if and (partial "production.html" .) (or $footer.vercount $footer.busuanzi $footer.visitor) }}
   <small>{{ i18n "views" }} <b id="vercount_value_site_pv">–</b> · {{ i18n "visitors" }} <b id="vercount_value_site_uv">–</b></small>
   <script defer src="https://events.vercount.one/js"></script>
-{{ else if or $footer.busuanzi $footer.visitor }}
-  <small id="busuanzi_container_site_pv" style="display:none">{{ i18n "views" }} <b id="busuanzi_value_site_pv"></b></small>
-  <script async src="https://cdn.jsdelivr.net/npm/busuanzi@2.3.0/bsz.pure.mini.js"></script>
 {{ end }}
-{{ with .Site.Params.icp.icpnumber }}<a href="https://beian.miit.gov.cn/">{{ . }}</a>{{ end }}
-{{ range .Site.Params.social }}<a href="{{ .url }}">{{ .title }} ↗</a>{{ end }}
+{{ with .Site.Params.icp.icpnumber }}<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">{{ . }}</a>{{ end }}
+{{ range .Site.Params.social }}<a href="{{ .url }}"{{ if or (hasPrefix .url "http://") (hasPrefix .url "https://") }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ .title }} ↗</a>{{ end }}
 {{ with .Site.Home.OutputFormats.Get "rss" }}<a href="{{ .RelPermalink }}">{{ partial "icon.html" "rss" }} RSS</a>{{ end }}
 </footer>
