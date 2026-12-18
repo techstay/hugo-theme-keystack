@@ -149,6 +149,12 @@ export function launchToy(dialog, name, messages) {
   }
   raf = requestAnimationFrame(loop);
 
+  const onPageHide = () => {
+    if (dialog.open) dialog.close();
+  };
+  addEventListener("pagehide", onPageHide);
+  cleanups.push(() => removeEventListener("pagehide", onPageHide));
+
   dialog.onclose = () => {
     cancelAnimationFrame(raf);
     while (cleanups.length) cleanups.pop()();

@@ -46,13 +46,28 @@ function showMenu(open) {
   nav.classList.toggle("shown", open);
   $(".menu").setAttribute("aria-expanded", String(open));
 }
-function theme() {
-  const mode = root.dataset.mode === "dark" ? "light" : "dark";
+function applyMode(mode) {
+  if (root.dataset.mode === mode) return;
   root.dataset.mode = mode;
-  save("keystack", mode);
   updateComments();
   document.dispatchEvent(new CustomEvent("keystack:theme", { detail: mode }));
 }
+function theme() {
+  const mode = root.dataset.mode === "dark" ? "light" : "dark";
+  save("keystack", mode);
+  applyMode(mode);
+}
+function syncTheme() {
+  const saved = read("keystack");
+  const mode = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  applyMode(mode);
+}
+addEventListener("pageshow", (e) => {
+  if (e.persisted) syncTheme();
+});
+addEventListener("storage", (e) => {
+  if (e.key === "keystack") syncTheme();
+});
 const comments = $(".comments");
 function updateComments() {
   const mode = root.dataset.mode;
@@ -123,10 +138,11 @@ const actions = {
   },
   copylink: async (button) => {
     const url = location.href.split("#")[0];
+    clearTimeout(button._copyTimer);
     try {
       await navigator.clipboard.writeText(url);
       button.textContent = "✓";
-      setTimeout(() => (button.textContent = messages.copyLink), 1400);
+      button._copyTimer = setTimeout(() => (button.textContent = messages.copyLink), 1400);
     } catch {
       window.prompt(messages.copyLink, url);
     }
@@ -212,7 +228,13 @@ async function remoteSearch(q, signal) {
     if (signal.aborted || !palette.open) return;
     // Match against this build so deleted or renamed hits cannot send readers to stale URLs.
     const paths = new Map();
-    const normalize = (path) => decodeURI(path).replace(/[/]+$/, "");
+    const normalize = (path) => {
+      try {
+        return decodeURI(path).replace(/[/]+$/, "");
+      } catch {
+        return path.replace(/[/]+$/, "");
+      }
+    };
     for (const post of index || []) {
       for (const alias of post.aliases || []) paths.set(normalize(alias), post);
       paths.set(normalize(post.permalink), post);
@@ -318,6 +340,10 @@ function bindTilt(scope = document) {
         ((e.clientX - rect.left) / rect.width) * 100 + "%",
       );
       tile.style.setProperty(
+        "--glint-y",
+        (e.clientY - rect.top) / rect.height >= 0.5 ? "100%" : "0%",
+      );
+      tile.style.setProperty(
         "--y",
         ((e.clientX - rect.left) / rect.width - 0.5) * 6 + "deg",
       );
@@ -327,6 +353,8 @@ function bindTilt(scope = document) {
       );
     };
     tile.onpointerleave = () => {
+      tile.style.removeProperty("--glint");
+      tile.style.removeProperty("--glint-y");
       tile.style.removeProperty("--x");
       tile.style.removeProperty("--y");
     };
@@ -545,12 +573,22 @@ if (prose) {
       placeholder.style.height = first.height + "px";
       const backdrop = document.createElement("div");
       backdrop.className = "code-backdrop";
+      const inertNodes = [];
+      for (const child of document.body.children) {
+        if (child !== backdrop && child !== frame && !child.inert) {
+          child.inert = true;
+          inertNodes.push(child);
+        }
+      }
       frame.before(placeholder);
       document.body.append(backdrop, frame);
       root.classList.add("code-lock");
       frame.classList.add("fullscreen");
+      frame.setAttribute("role", "dialog");
+      frame.setAttribute("aria-modal", "true");
       fullBtn.textContent = messages.exit;
       fullBtn.setAttribute("aria-pressed", "true");
+      fullBtn.focus();
 
       const last = frame.getBoundingClientRect();
       const dx = first.left - last.left;
@@ -579,13 +617,16 @@ if (prose) {
           closeFull?.();
         }
       };
+      const onHide = () => closeFull?.(true);
       addEventListener("keydown", onKey, true);
+      addEventListener("pagehide", onHide);
       backdrop.onclick = () => closeFull?.();
 
-      closeFull = () => {
+      closeFull = (instant = false) => {
         if (closing) return;
         closing = true;
         removeEventListener("keydown", onKey, true);
+        removeEventListener("pagehide", onHide);
         const target = placeholder.getBoundingClientRect();
         const cur = frame.getBoundingClientRect();
         const cdx = target.left - cur.left;
@@ -601,15 +642,19 @@ if (prose) {
             anim.cancel();
           }
           frame.classList.remove("fullscreen");
+          frame.removeAttribute("role");
+          frame.removeAttribute("aria-modal");
           placeholder.replaceWith(frame);
           backdrop.remove();
+          for (const node of inertNodes) node.inert = false;
           root.classList.remove("code-lock");
           fullBtn.textContent = messages.fullscreen;
           fullBtn.removeAttribute("aria-pressed");
+          if (!instant) fullBtn.focus();
           closeFull = null;
         };
 
-        if (motion.matches) {
+        if (instant || motion.matches) {
           finish();
           return;
         }
@@ -640,7 +685,9 @@ if (prose) {
     const copy = document.createElement("button");
     copy.className = "key duplicate";
     copy.textContent = messages.copy;
+    let copyTimer;
     copy.onclick = async () => {
+      clearTimeout(copyTimer);
       try {
         await navigator.clipboard.writeText(rawText);
         copy.textContent = "✓";
@@ -652,7 +699,7 @@ if (prose) {
         s.addRange(range);
         copy.textContent = "Ctrl C";
       }
-      setTimeout(() => (copy.textContent = messages.copy), 1600);
+      copyTimer = setTimeout(() => (copy.textContent = messages.copy), 1600);
     };
     actionsBar.append(copy);
     head.append(meta, actionsBar);
@@ -671,6 +718,7 @@ if (prose) {
   for (const img of all("img", prose)) {
     if (img.closest("a")) continue;
     const zoom = document.createElement("button");
+    zoom.type = "button";
     zoom.className = "zoom";
     zoom.setAttribute("aria-label", img.alt || messages.zoom);
     img.before(zoom);
@@ -684,10 +732,27 @@ if (prose) {
   for (const tabs of all(".ks-tabs", prose)) {
     const btns = all(".ks-tab-btn", tabs);
     const panels = all(".ks-tab-panel", tabs);
+    const selectTab = (i, focus = false) => {
+      btns.forEach((b, j) => {
+        const active = j === i;
+        b.setAttribute("aria-selected", String(active));
+        b.tabIndex = active ? 0 : -1;
+      });
+      panels.forEach((p, j) => (p.hidden = j !== i));
+      if (focus) btns[i]?.focus();
+    };
     btns.forEach((btn, i) => {
-      btn.onclick = () => {
-        btns.forEach((b, j) => b.setAttribute("aria-selected", String(j === i)));
-        panels.forEach((p, j) => (p.hidden = j !== i));
+      btn.onclick = () => selectTab(i);
+      btn.onkeydown = (e) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+        e.preventDefault();
+        const next =
+          e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? btns.length - 1
+              : (i + (e.key === "ArrowRight" ? 1 : -1) + btns.length) % btns.length;
+        selectTab(next, true);
       };
     });
   }
@@ -704,21 +769,43 @@ if (prose) {
   const toc = all(".toc a");
   if (innerWidth < 850 && $(".toc details")) $(".toc details").open = false;
   const proseTop = () => prose.getBoundingClientRect().top + scrollY;
+  const bar = $("#progress");
+  let rafId = 0;
   function track() {
-    const progress =
-      (scrollY + innerHeight - proseTop()) / prose.offsetHeight;
-    $("#progress").style.transform =
-      "scaleX(" + Math.min(1, Math.max(0, progress)) + ")";
+    if (bar) {
+      const scrollable = proseTop() + prose.offsetHeight - innerHeight;
+      if (scrollable <= 0) {
+        bar.style.opacity = "0";
+        bar.style.transform = "scaleX(0)";
+      } else {
+        bar.style.opacity = "1";
+        const progress = Math.min(1, Math.max(0, scrollY / scrollable));
+        bar.style.transform = "scaleX(" + progress + ")";
+      }
+    }
     const active = titles
       .filter((h) => h.getBoundingClientRect().top < 160)
       .pop();
-    for (const a of toc)
-      a.classList.toggle(
-        "current",
-        decodeURIComponent(a.hash.slice(1)) === active?.id,
-      );
+    for (const a of toc) {
+      let hash = a.hash.slice(1);
+      try {
+        hash = decodeURIComponent(hash);
+      } catch {}
+      a.classList.toggle("current", hash === active?.id);
+    }
   }
-  addEventListener("scroll", track, { passive: true });
+  function scheduleTrack() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      track();
+    });
+  }
+  addEventListener("scroll", scheduleTrack, { passive: true });
+  addEventListener("resize", scheduleTrack, { passive: true });
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(scheduleTrack).observe(prose);
+  }
   track();
   addEventListener("pagehide", () => {
     if (scrollY > 480)
@@ -733,3 +820,85 @@ if (prose) {
 addEventListener("scroll", () => ($(".top").hidden = scrollY < 530), {
   passive: true,
 });
+(() => {
+  const setTrayInert = (sw, value) => {
+    const tray = $(".lang-tray", sw);
+    if (tray) tray.inert = value;
+  };
+  const closeLangSwitches = (except = null, suppressHover = false) => {
+    for (const sw of all(".utilities .lang-switch")) {
+      if (sw === except) continue;
+      const active =
+        sw.classList.contains("is-open") ||
+        sw.matches(":hover, :focus-within");
+      if (!active) continue;
+      const hadFocus = sw.contains(document.activeElement);
+      sw.classList.remove("is-open");
+      sw.querySelector(".lang-trigger")?.setAttribute("aria-expanded", "false");
+      if (suppressHover) {
+        sw.classList.add("is-closing");
+        setTrayInert(sw, true);
+        if (hadFocus) sw.querySelector(".lang-trigger")?.focus();
+      }
+    }
+  };
+  const clearClosing = (sw) => {
+    sw.classList.remove("is-closing");
+    setTrayInert(sw, false);
+  };
+  document.addEventListener("pointerleave", (e) => {
+    if (e.target instanceof Element && e.target.matches(".utilities .lang-switch.is-closing")) {
+      clearClosing(e.target);
+    }
+  }, true);
+  document.addEventListener("focusout", (e) => {
+    const sw = e.target instanceof Element && e.target.closest(".utilities .lang-switch.is-closing");
+    if (sw && !sw.contains(e.relatedTarget)) clearClosing(sw);
+  });
+  document.addEventListener("click", (e) => {
+    const trigger = e.target.closest(".utilities .lang-trigger");
+    if (trigger) {
+      const sw = trigger.closest(".lang-switch");
+      if (!sw) return;
+      const opening = !sw.classList.contains("is-open");
+      closeLangSwitches(sw);
+      clearClosing(sw);
+      sw.classList.toggle("is-open", opening);
+      trigger.setAttribute("aria-expanded", String(opening));
+      return;
+    }
+    const option = e.target.closest(".utilities .lang-option");
+    if (option) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
+        return;
+      const href = option.getAttribute("href");
+      if (!href) return;
+      const sw = option.closest(".lang-switch");
+      if (!sw || motion.matches) return;
+      e.preventDefault();
+      option.classList.add("struck");
+      sw.classList.remove("is-open");
+      sw.classList.add("is-closing");
+      setTrayInert(sw, true);
+      sw.querySelector(".lang-trigger")?.setAttribute("aria-expanded", "false");
+      const count = Number(sw.style.getPropertyValue("--count")) || 2;
+      const delay = Math.min(240, 140 + Math.max(0, count - 1) * 35);
+      setTimeout(() => {
+        location.href = href;
+      }, delay);
+      return;
+    }
+    if (!e.target.closest(".utilities .lang-switch")) closeLangSwitches();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeLangSwitches(null, true);
+  });
+  addEventListener("pageshow", () => {
+    for (const sw of all(".utilities .lang-switch")) {
+      sw.classList.remove("is-open", "is-closing");
+      setTrayInert(sw, false);
+      sw.querySelector(".lang-trigger")?.setAttribute("aria-expanded", "false");
+      for (const opt of all(".lang-option.struck", sw)) opt.classList.remove("struck");
+    }
+  });
+})();

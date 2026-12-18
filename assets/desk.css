@@ -49,6 +49,9 @@
   border: 2px solid transparent;
   background-clip: padding-box;
 }
+:root[data-autospace="true"] .prose {
+  text-autospace: normal;
+}
 :root[data-mode="dark"] {
   color-scheme: dark;
   --paper: #17181c;
@@ -272,21 +275,19 @@ figcaption,
 }
 @media (min-width: 801px) {
   #nav {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    flex: 1 1 0;
-    max-width: 510px;
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
   }
   #nav .fixed-hit {
-    min-width: 0;
+    flex: 0 0 auto;
   }
 }
 @media (min-width: 801px) and (max-width: 1100px) {
-  #nav {
-    grid-template-columns: 0.85fr 1.12fr 1.32fr 0.8fr 0.91fr;
-  }
   #nav .fixed-hit .key {
     font-size: 13px;
+    min-width: 60px;
+    padding-inline: 9px;
   }
   .bar {
     gap: clamp(12px, 8vw - 52px, 36px);
@@ -297,8 +298,9 @@ figcaption,
 }
 #nav .key {
   min-height: 37px;
-  width: 100%;
-  padding-inline: 4px;
+  min-width: 72px;
+  width: auto;
+  padding-inline: 12px;
   --depth: 3px;
 }
 /* The selected key keeps the same profile as its neighbors. */
@@ -370,6 +372,111 @@ figcaption .key {
 }
 .utilities .lang[aria-hidden] {
   visibility: hidden;
+}
+.utilities .lang-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  z-index: 30;
+}
+.utilities .lang-switch[aria-hidden="true"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.utilities .lang-trigger {
+  cursor: pointer;
+  z-index: 2;
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.22s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.utilities .lang-switch.is-open .lang-trigger,
+.utilities .lang-switch:hover .lang-trigger,
+.utilities .lang-switch:focus-within .lang-trigger {
+  border-color: var(--accent, var(--ink));
+  color: var(--accent, var(--ink));
+}
+.utilities .lang-tray {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 1;
+}
+.utilities .lang-option {
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: top center;
+  transform: perspective(460px) translateY(calc(-14px - var(--i, 0) * 6px))
+    scale(0.76) rotateX(-38deg);
+  filter: blur(1.5px);
+  transition:
+    transform 0.24s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.16s ease,
+    filter 0.16s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+  transition-delay: calc((var(--count, 2) - 1 - var(--i, 0)) * 38ms);
+}
+.utilities .lang-switch:hover:not(.is-closing) .lang-tray,
+.utilities .lang-switch:focus-within:not(.is-closing) .lang-tray,
+.utilities .lang-switch.is-open:not(.is-closing) .lang-tray {
+  pointer-events: auto;
+}
+.utilities .lang-switch:hover:not(.is-closing) .lang-option,
+.utilities .lang-switch:focus-within:not(.is-closing) .lang-option,
+.utilities .lang-switch.is-open:not(.is-closing) .lang-option {
+  opacity: 1;
+  pointer-events: auto;
+  filter: blur(0);
+  transform: perspective(460px) translateY(0) scale(1) rotateX(0deg);
+  transition:
+    transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.2s ease,
+    filter 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+  transition-delay: calc(var(--i, 0) * 62ms);
+}
+.utilities .lang-switch:hover:not(.is-closing) .lang-option:hover,
+.utilities .lang-switch:focus-within:not(.is-closing) .lang-option:hover,
+.utilities .lang-switch.is-open:not(.is-closing) .lang-option:hover,
+.utilities .lang-option:focus-visible {
+  transition-delay: 0ms;
+  transform: perspective(460px) translateZ(16px) rotateX(-9deg) translateY(-3px)
+    scale(1.04);
+  border-color: var(--accent, var(--ink));
+}
+.utilities .lang-switch.is-closing .lang-tray {
+  pointer-events: none;
+}
+.utilities .lang-switch.is-closing .lang-option {
+  opacity: 0;
+  pointer-events: none;
+  filter: blur(1.5px);
+  transform: perspective(460px) translateY(calc(-16px - var(--i, 0) * 8px))
+    scale(0.72) rotateX(-42deg);
+  transition:
+    transform 0.18s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.14s ease,
+    filter 0.14s ease;
+  transition-delay: calc((var(--count, 2) - 1 - var(--i, 0)) * 35ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .utilities .lang-trigger,
+  .utilities .lang-option {
+    transition: none !important;
+    transition-delay: 0ms !important;
+    filter: none !important;
+  }
 }
 .utilities .search {
   gap: 16px;
@@ -480,25 +587,47 @@ kbd {
 }
 .pad-preview {
   display: none;
+  container-type: size;
   position: absolute;
   inset: 0;
   pointer-events: none;
   user-select: none;
 }
-.pad-preview img,
+.pad-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* Align the lights with the contained image across stage aspect ratios. */
 .pad-preview span {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  margin: auto;
+  width: min(100%, 100cqh * 200 / 175);
+  height: min(100%, 100cqw * 175 / 200);
+  opacity: 0.76;
+  --light: var(--signal) 32%, transparent;
+  background:
+    radial-gradient(5% 5% at 42% 21%, var(--light)),
+    radial-gradient(5% 5% at 57% 28%, var(--light)),
+    radial-gradient(5% 5% at 72% 34%, var(--light)),
+    radial-gradient(5% 5% at 33% 35%, var(--light)),
+    radial-gradient(5% 5% at 47% 42%, var(--light)),
+    radial-gradient(5% 5% at 63% 49%, var(--light)),
+    radial-gradient(5% 5% at 25% 48%, var(--light)),
+    radial-gradient(5% 5% at 39% 56%, var(--light)),
+    radial-gradient(5% 5% at 54% 63%, var(--light));
 }
-.pad-preview img {
-  object-fit: contain;
-}
-.pad-preview span {
+.pad-preview span::after {
+  content: "";
+  position: absolute;
+  left: 11%;
+  top: 72%;
+  width: 49%;
+  height: 2%;
   background: var(--signal);
-  -webkit-mask: var(--glow) center / contain no-repeat;
-  mask: var(--glow) center / contain no-repeat;
+  transform: rotate(21deg);
+  opacity: 0.55;
 }
 /* Show a blurred preview of the rendered keypad until the GPU prepares the first frame. */
 @media (scripting: enabled) {
@@ -1690,7 +1819,9 @@ html.code-lock {
   position: fixed;
   inset: 0 0 auto;
   background: var(--hot);
+  transform: scaleX(0);
   transform-origin: left;
+  pointer-events: none;
   z-index: 40;
 }
 /* Modal decks */
@@ -1861,17 +1992,19 @@ details[open] > *:not(summary),
     transform-origin: top;
   }
   #nav .key {
-    padding-inline: 3px;
+    padding-inline: 10px;
+    min-width: 72px;
     font-size: 13px;
     width: 100%;
   }
   #nav a {
-    width: 100%;
+    flex: 1 0 auto;
+    width: auto;
   }
   #nav.shown {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    justify-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
   }
   .bar .brand {
     font-size: 22px;
@@ -2168,7 +2301,7 @@ details[open] > *:not(summary),
   opacity: 0;
   transition: opacity 0.3s;
   background: radial-gradient(
-    ellipse at var(--glint, 50%) 0%,
+    ellipse at var(--glint, 50%) var(--glint-y, 0%),
     color-mix(in srgb, var(--signal) 10%, transparent),
     transparent 45%
   );

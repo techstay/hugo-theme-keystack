@@ -17,7 +17,7 @@ import {
   Vector2,
   WebGLRenderer,
 } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 const host = document.querySelector(".machine");
 const box = host.querySelector(".stage");
@@ -213,8 +213,42 @@ function build() {
       0.33,
     ).rotation.z = -0.3;
   }
-  for (let i = 0; i < 3; i++)
-    disk(deck, 0.031, 0.015, i ? ink : led, 1.15 + i * 0.13, -1.74, 0.33);
+  const indicatorGlow = (() => {
+    const glowCanvas = document.createElement("canvas");
+    glowCanvas.width = glowCanvas.height = 64;
+    const ctx = glowCanvas.getContext("2d");
+    const gradient = ctx.createRadialGradient(32, 32, 4, 32, 32, 32);
+    gradient.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+    gradient.addColorStop(0.32, "rgba(255, 255, 255, 0.45)");
+    gradient.addColorStop(0.68, "rgba(255, 255, 255, 0.12)");
+    gradient.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 64, 64);
+    const map = new CanvasTexture(glowCanvas);
+    map.colorSpace = SRGBColorSpace;
+    return map;
+  })();
+  // Indicator LEDs left-to-right: Num Lock, Caps Lock, Scroll Lock (initially off).
+  const locks = ["NumLock", "CapsLock", "ScrollLock"].map((key, i) => {
+    const x = 1.15 + i * 0.13;
+    const lamp = disk(deck, 0.031, 0.015, ink, x, -1.74, 0.33);
+    const halo = new MeshBasicMaterial({
+      map: indicatorGlow,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const bloom = part(
+      deck,
+      new PlaneGeometry(0.155, 0.155),
+      halo,
+      x,
+      -1.74,
+      0.339,
+    );
+    bloom.renderOrder = 2;
+    return { key, lamp, halo, on: false };
+  });
   // Only the white glyph mask and its halo are rasterized. Recolor via material
   // uniforms so moving the dial never requires uploading another texture.
   const legends = [];
@@ -513,6 +547,9 @@ function build() {
         1.4,
       );
     });
+    for (const item of locks) {
+      item.halo.opacity = approach(item.halo.opacity, item.on ? 0.85 : 0, 1.8);
+    }
     dial.rotation.z = approach(dial.rotation.z, angle);
     if (dirty || moving) {
       renderer.render(scene, camera);
@@ -544,6 +581,7 @@ function build() {
     led.color.set(color);
     accent.color.set(color);
     groups.forEach((key) => key.userData.backlight.color.set(color));
+    for (const { halo } of locks) halo.color.set(color).multiplyScalar(1.45);
     for (const { tone, glyph, halo } of legends) {
       halo.color.set(color).multiplyScalar(1.65);
       glyph.color.set(color);
@@ -686,7 +724,41 @@ function build() {
     visible = entry.isIntersecting;
     if (visible) wake();
   }).observe(box);
+  function syncLocks(e) {
+    if (typeof e.getModifierState !== "function") return;
+    let changed = false;
+    for (const item of locks) {
+      const on =
+        e.getModifierState(item.key) ||
+        (item.key === "ScrollLock" && e.getModifierState("Scroll"));
+      if (item.on === on) continue;
+      item.on = on;
+      item.lamp.material = on ? led : ink;
+      changed = true;
+    }
+    if (changed) wake();
+  }
+  for (const event of ["keydown", "keyup", "pointermove", "pointerdown"]) {
+    window.addEventListener(event, syncLocks, { passive: true });
+  }
   document.addEventListener("visibilitychange", wake);
+  addEventListener("pagehide", () => {
+    drag = null;
+    down = -1;
+    hover = -1;
+    if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  });
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    drag = null;
+    down = -1;
+    hover = -1;
+    last = now();
+    wake();
+  });
   canvas.addEventListener("webglcontextlost", () => {
     host.classList.remove("ready");
     host.classList.add("fallback-mode");

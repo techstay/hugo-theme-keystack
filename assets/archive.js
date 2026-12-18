@@ -50,6 +50,7 @@ function calendar() {
         month.format(date),
       );
     const tile = document.createElement(posts.length ? "button" : "i");
+    if (posts.length) tile.type = "button";
     tile.dataset.level = Math.min(posts.length, 4);
     tile.title = key + " · " + count("post", posts.length);
     tile.onpointerenter = () => (hint.textContent = tile.title);
