@@ -152,6 +152,24 @@ with sync_playwright() as pw:
     page.evaluate("window.scrollTo(0, 0)")
     page.locator(".reading-bar .reading-controls").wait_for()
 
+    # No-TOC article: reading controls should still dock in the right rail at TOC position
+    page.goto(base + "posts/math-mathjax-and-page-options/")
+    page.set_viewport_size({"width": 1440, "height": 820})
+    assert page.locator(".toc").count() == 0
+    page.evaluate("window.scrollTo(0, 700)")
+    no_toc_dock = page.locator(".reader-rail .reading-dock.is-active")
+    no_toc_dock.locator(".reading-controls").wait_for()
+    rects = page.evaluate("""() => {
+      const sheet = document.querySelector('.reader .sheet').getBoundingClientRect();
+      const dock = document.querySelector('.reader-rail .reading-dock.is-active').getBoundingClientRect();
+      return { sheetRight: sheet.right, dockLeft: dock.left, dockTop: dock.top };
+    }""")
+    assert rects["dockLeft"] >= rects["sheetRight"] - 1, f"dock should stay in right rail, got {rects}"
+    assert 80 <= rects["dockTop"] <= 160, f"dock should stay sticky near top rail, got {rects}"
+    page.set_viewport_size({"width": 390, "height": 820})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1280, "height": 820})
+
     # Hover banner preload on home feed card
     page.goto(base)
     first_card = page.locator("article.plate[data-banner-preload]").first

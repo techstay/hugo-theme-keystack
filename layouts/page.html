@@ -52,14 +52,10 @@
 {{ partial "article-extras.html" . }}
 </div>
 </div>
-{{ if $toc }}
 <div class="reader-rail">
 <div class="reading-dock panel" aria-hidden="true"></div>
-<aside class="toc panel"><details open><summary>{{ i18n "contents" }}</summary>{{ .TableOfContents }}</details></aside>
+{{ if $toc }}<aside class="toc panel"><details open><summary>{{ i18n "contents" }}</summary>{{ .TableOfContents }}</details></aside>{{ end }}
 </div>
-{{ else }}
-<div class="reading-dock reading-dock-floating panel" aria-hidden="true"></div>
-{{ end }}
 </div>
 {{ if or .PrevInSection .NextInSection }}
 <nav class="neighbors wrap" aria-label="{{ i18n "articleNavigation" }}">

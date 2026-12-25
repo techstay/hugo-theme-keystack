@@ -2085,21 +2085,8 @@ html.code-lock {
   gap: 8px;
   justify-content: center;
 }
-.reading-dock-floating {
-  position: fixed;
-  bottom: 26px;
-  left: 50%;
-  z-index: 15;
+.reader.single-column .reading-dock {
   margin-bottom: 0;
-  max-height: none;
-  padding: 9px 12px;
-  border-width: 1px;
-  overflow: visible;
-  transform-origin: bottom center;
-  transform: translateX(-50%) translateY(18px) scale(0.92);
-}
-.reading-dock-floating.is-active {
-  transform: translateX(-50%);
 }
 .toc ul {
   list-style: none;
@@ -2564,6 +2551,9 @@ details[open] > *:not(summary),
     position: static;
     max-height: none;
   }
+  .reader.single-column .reader-rail {
+    display: contents;
+  }
   .toc {
     max-height: none;
   }
@@ -2977,10 +2967,6 @@ details[open] > *:not(summary),
   }
 }
 
-.reader.single-column {
-  grid-template-columns: minmax(0,1fr);
-  max-width: 860px;
-}
 @media (min-width: 1201px) {
   :root[data-wide="true"] .reading :is(.reader.wrap, .neighbors.wrap, .article-head .wrap) {
     width: min(1640px, 94%);
@@ -2991,10 +2977,6 @@ details[open] > *:not(summary),
   :root[data-wide="true"] .reading .reader {
     grid-template-columns: minmax(0, 1fr) 252px;
     gap: 26px;
-  }
-  :root[data-wide="true"] .reading .reader.single-column {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: min(1240px, 94%);
   }
   :root[data-wide="true"] .reading :is(.prose, .reading-bar) {
     padding-inline: clamp(24px, 2.7vw, 44px);
