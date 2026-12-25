@@ -113,3 +113,13 @@ fn main() {
 HTML では遅延読み込み対応の 16:9 プレーヤーを表示し、RSS では `bilibili.xml` により視聴リンクへフォールバックします：
 
 {{< bilibili bvid="BV1GJ411x7h7" p="1" >}}
+
+## アダプティブギャラリー（`gallery`）
+
+引数なしの `{{</* gallery */>}}` は各画像の実際のアスペクト比（`naturalWidth / naturalHeight`）から等高の適応行を自動計算し、ホバー字幕とマルチ画像ライトボックスを備えます。固定列グリッドを使いたい場合は `cols="2"`（または位置引数 `2`）を指定します：
+
+{{< gallery >}}
+![KeyStack のコンテンツ処理パイプライン](/img/keystack-flow.svg)
+![縦長 3:4 アスペクトカード](/img/gallery-portrait.svg)
+![正方形 1:1 アスペクトカード](/img/gallery-square.svg)
+{{< /gallery >}}

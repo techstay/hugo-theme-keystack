@@ -810,6 +810,123 @@ if (prose) {
       }
     });
   }
+
+  for (const wall of all(".ks-gallery", prose)) {
+    const tiles = all("button.zoom", wall);
+    if (!tiles.length) continue;
+
+    const items = tiles.map((btn, i) => {
+      btn.style.setProperty("--ks-i", String(i));
+      const img = $("img", btn);
+      const caption = (img?.alt || "").trim();
+      if (caption && !$(".ks-gallery-cap", btn)) {
+        const cap = document.createElement("span");
+        cap.className = "ks-gallery-cap";
+        cap.textContent = caption;
+        btn.append(cap);
+      }
+      const hasDims = img && img.naturalWidth > 0 && img.naturalHeight > 0;
+      const ratio = hasDims ? Math.max(0.45, Math.min(2.6, img.naturalWidth / img.naturalHeight)) : 4 / 3;
+      return { btn, img, ratio };
+    });
+
+    if (wall.dataset.layout !== "justified") continue;
+
+    const customH = Number(wall.dataset.targetHeight) || 0;
+    const gap = 12;
+    let settled = false;
+
+    const layoutGallery = () => {
+      const width = wall.clientWidth;
+      if (!width) return;
+
+      const rows = [];
+      if (width < 420) {
+        for (const it of items) rows.push({ items: [it], sumRatio: it.ratio });
+      } else {
+        const targetH = customH || (width < 560 ? 170 : width >= 960 ? 250 : 220);
+        const maxPerRow = width < 560 ? 2 : width >= 980 ? 4 : 3;
+        let row = [];
+        let sumRatio = 0;
+        for (const it of items) {
+          const projected = (sumRatio + it.ratio) * targetH + gap * row.length;
+          if (row.length && (projected > width * 1.08 || row.length >= maxPerRow)) {
+            rows.push({ items: row, sumRatio });
+            row = [it];
+            sumRatio = it.ratio;
+          } else {
+            row.push(it);
+            sumRatio += it.ratio;
+          }
+        }
+        if (row.length) rows.push({ items: row, sumRatio });
+      }
+
+      const fallbackTargetH = customH || (width < 560 ? 170 : width >= 960 ? 250 : 220);
+      const frag = document.createDocumentFragment();
+      rows.forEach((r, rIdx) => {
+        const rowEl = document.createElement("div");
+        rowEl.className = "ks-gallery-row";
+        const isSingleOrphan = r.items.length === 1 && rIdx === rows.length - 1 && items.length > 1;
+        let rowH;
+        if (width < 420) {
+          rowH = Math.round(Math.max(170, Math.min(320, width / r.items[0].ratio)));
+        } else if (isSingleOrphan) {
+          rowH = Math.round(Math.min(340, Math.max(180, fallbackTargetH * 1.25)));
+        } else {
+          const naturalH = (width - gap * (r.items.length - 1)) / r.sumRatio;
+          rowH = Math.round(Math.max(130, Math.min(360, naturalH)));
+        }
+        for (const it of r.items) {
+          it.btn.style.flex = r.items.length === 1 ? "1 1 0%" : `${it.ratio.toFixed(4)} 1 0%`;
+          it.btn.style.height = `${rowH}px`;
+          rowEl.append(it.btn);
+        }
+        frag.append(rowEl);
+      });
+      wall.replaceChildren(frag);
+      wall.classList.add("is-justified");
+    };
+
+    let pending = 0;
+    const onImgSettled = (it) => {
+      if (it.img && it.img.naturalWidth > 0 && it.img.naturalHeight > 0) {
+        it.ratio = Math.max(0.45, Math.min(2.6, it.img.naturalWidth / it.img.naturalHeight));
+      }
+      pending = Math.max(0, pending - 1);
+      layoutGallery();
+      if (pending === 0 && !settled) {
+        settled = true;
+        wall.classList.add("is-ready");
+      }
+    };
+
+    for (const it of items) {
+      if (!it.img || it.img.complete) continue;
+      pending++;
+      it.img.addEventListener("load", () => onImgSettled(it), { once: true });
+      it.img.addEventListener("error", () => onImgSettled(it), { once: true });
+    }
+
+    layoutGallery();
+    if (pending === 0) {
+      settled = true;
+      wall.classList.add("is-ready");
+    }
+
+    if (typeof ResizeObserver === "function") {
+      let lastW = wall.clientWidth;
+      let timer = 0;
+      new ResizeObserver((entries) => {
+        const nextW = entries[0]?.contentRect?.width || 0;
+        if (Math.abs(nextW - lastW) > 4) {
+          lastW = nextW;
+          clearTimeout(timer);
+          timer = setTimeout(layoutGallery, 120);
+        }
+      }).observe(wall);
+    }
+  }
   for (const tabs of all(".ks-tabs", prose)) {
     const btns = all(".ks-tab-btn", tabs);
     const panels = all(".ks-tab-panel", tabs);

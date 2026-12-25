@@ -75,6 +75,25 @@ with sync_playwright() as pw:
     page.keyboard.press("Escape")
     page.wait_for_function("() => !document.querySelector('main').inert")
 
+    # Adaptive justified gallery: real aspect ratios, hover captions, lightbox navigation, responsive reflow
+    gallery = page.locator('.ks-gallery[data-layout="justified"]').first
+    gallery.evaluate("el => el.scrollIntoView()")
+    page.wait_for_function("() => document.querySelector('.ks-gallery.is-justified.is-ready .ks-gallery-row') !== null")
+    assert gallery.locator(".ks-gallery-cap").count() == 3
+    widths = gallery.locator("button.zoom").evaluate_all("els => els.map(e => Math.round(e.getBoundingClientRect().width))")
+    assert len(widths) == 3 and widths[0] > widths[1], f"expected landscape tile wider than portrait tile, got {widths}"
+    gallery.locator("button.zoom").first.click()
+    page.locator("#viewer[open] img").wait_for()
+    assert page.locator("#viewer .viewer-counter").text_content() == "1 / 3"
+    page.keyboard.press("ArrowRight")
+    assert page.locator("#viewer .viewer-counter").text_content() == "2 / 3"
+    page.keyboard.press("Escape")
+    page.locator("#viewer[open]").wait_for(state="hidden")
+    page.set_viewport_size({"width": 390, "height": 820})
+    page.wait_for_timeout(200)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1280, "height": 820})
+
     # 2. Diagrams & charts: Mermaid 13 (x2), ECharts 6, Chart.js 4 + real light/dark redraw
     page.goto(base + "posts/diagrams-and-charts/")
     page.locator(".prose .mermaid svg").nth(1).wait_for()

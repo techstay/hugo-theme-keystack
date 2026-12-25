@@ -113,3 +113,13 @@ fn main() {
 网页端渲染自适应 16:9 懒加载播放器，RSS 端通过 `bilibili.xml` 自动输出干净的观看链接：
 
 {{< bilibili bvid="BV1GJ411x7h7" p="1" >}}
+
+## 自适应图库墙（`gallery`）
+
+默认不传参数时，`{{</* gallery */>}}` 会读取图片真实宽高比（`naturalWidth / naturalHeight`）自动排布等高自适应行，附带悬停图注并接入多图灯箱；传入 `cols="2"`（或位置参数 `2`）则切换为固定列数等比网格：
+
+{{< gallery >}}
+![KeyStack 内容处理与交付流水线](/img/keystack-flow.svg)
+![竖版 3:4 比例卡片](/img/gallery-portrait.svg)
+![方形 1:1 比例卡片](/img/gallery-square.svg)
+{{< /gallery >}}

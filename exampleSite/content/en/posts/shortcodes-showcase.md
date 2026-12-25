@@ -113,3 +113,13 @@ Three-column card grid (`cols="3"`):
 Embeds a responsive 16:9 lazy-loaded player in HTML and degrades to a plain watch link in RSS feeds (`bilibili.xml`):
 
 {{< bilibili bvid="BV1GJ411x7h7" p="1" >}}
+
+## Adaptive Gallery (`gallery`)
+
+By default `{{</* gallery */>}}` uses a justified equal-height row layout that reads each image's real aspect ratio (`naturalWidth / naturalHeight`), displays a hover caption pill, and opens KeyStack's multi-image lightbox. Pass `cols="2"` (or positional `2`) when you prefer a uniform fixed-column grid:
+
+{{< gallery >}}
+![KeyStack content and delivery pipeline](/img/keystack-flow.svg)
+![Portrait 3:4 aspect card](/img/gallery-portrait.svg)
+![Square 1:1 aspect card](/img/gallery-square.svg)
+{{< /gallery >}}

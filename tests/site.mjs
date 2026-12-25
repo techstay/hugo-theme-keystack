@@ -306,6 +306,7 @@ try {
       '{{< grid cols="2" >}}{{< card-link title="Docs" url="https://example.org/docs" desc="Guide" >}}{{< /grid >}}',
       '{{< post-link "posts/second" >}}',
       '{{< gallery cols="2" >}}![One](/img/one.png)\n![Two](/img/two.png){{< /gallery >}}',
+      '{{< gallery height="240" >}}![Three](/img/three.png)\n![Four](/img/four.png){{< /gallery >}}',
       '{{< spoiler >}}secret{{< /spoiler >}}',
       '{{< tabs >}}{{< tab "One" >}}Alpha{{< /tab >}}{{< tab "Two" >}}Beta{{< /tab >}}{{< /tabs >}}',
       "<!--more-->",
@@ -325,7 +326,8 @@ try {
     "article reading bar should render category chips before tags",
   );
   assert.ok(miniPost.includes('class="ks-post-card"') && miniPost.includes("Second Note"), "post-link shortcode should render internal post card");
-  assert.ok(miniPost.includes('class="ks-gallery"'), "gallery shortcode should render photo wall wrapper");
+  assert.ok(miniPost.includes('class="ks-gallery" data-layout="grid" data-cols="2"'), "gallery shortcode with cols should render fixed grid mode");
+  assert.ok(miniPost.includes('class="ks-gallery" data-layout="justified" data-target-height="240"'), "gallery shortcode without cols should default to justified adaptive mode");
   assert.ok(miniPost.includes("字</span>"), "article header should render word count");
   const miniRss = miniRead("index.xml");
   assert.ok(!miniRss.includes("&lt;iframe") && !miniRss.includes("&lt;button") && !miniRss.includes("&lt;details") && !miniRss.includes("ks-grid") && !miniRss.includes("ks-badge") && !miniRss.includes("ks-post-card") && !miniRss.includes("ks-gallery"), "RSS must strip shortcode interactive/styled markup");

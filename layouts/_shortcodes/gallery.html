@@ -1,4 +1,6 @@
 {{- $cols := .Get "cols" | default (.Get 0) | default "" -}}
-<div class="ks-gallery"{{ with $cols }} data-cols="{{ . }}" style="--ks-gallery-cols:{{ . }}"{{ end }}>
+{{- $height := .Get "height" | default "" -}}
+{{- $layout := .Get "layout" | default (cond (ne $cols "") "grid" "justified") -}}
+<div class="ks-gallery" data-layout="{{ $layout }}"{{ with $cols }} data-cols="{{ . }}" style="--ks-gallery-cols:{{ . }}"{{ end }}{{ with $height }} data-target-height="{{ . }}"{{ end }}>
 {{- .Inner | .Page.RenderString -}}
 </div>
